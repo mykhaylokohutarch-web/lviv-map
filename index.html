@@ -666,6 +666,21 @@
         .sv-ghost-dots.offset { left: 66px; }
         .sv-ghost-dots svg { width: 24px; height: 24px; fill: #fff; }
         #story-viewer.sv-swiping #story-viewer-dots-btn, #story-viewer.sv-pending #story-viewer-dots-btn { opacity: 0; pointer-events: none; }
+        /* Збоку лишаються лише: лайк, зберегти, коментарі, поділитись і (якщо є) локація. Решта — в меню «···» власника. */
+        #story-viewer:not(.sv-dots-mode) #story-viewer-msg-btn, #story-viewer:not(.sv-dots-mode) #story-viewer-dl-btn, #story-viewer:not(.sv-dots-mode) #story-viewer-more-btn { display: none !important; }
+        #story-viewer-comment-btn { position: relative; }
+        .sv-cmt-count { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--accent-main, #5cb3da); color: #fff; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; pointer-events: none; }
+        .sv-cmt-count:empty { display: none; }
+        .cmt-bar { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(128,128,128,.25); background: var(--bg-color); }
+        .cmt-bar input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(128,128,128,.3); background: transparent; color: var(--text-color); font-size: 16px; outline: 0; }
+        .cmt-bar button { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--accent-main, #5cb3da); color: #fff; font-weight: 600; font-size: 14px; }
+        .cmt-bar button:disabled { opacity: .5; }
+        .cmt-row { display: flex; gap: 12px; padding: 10px 0; align-items: flex-start; }
+        .cmt-av { width: 36px; height: 36px; border-radius: 50%; flex: none; background: #888 center/cover no-repeat; }
+        .cmt-body { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; word-break: break-word; }
+        .cmt-body b { font-weight: 600; margin-right: 6px; }
+        .cmt-meta { margin-top: 3px; font-size: 12px; color: var(--text-secondary); display: flex; gap: 12px; }
+        .cmt-meta button { border: 0; background: none; padding: 0; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
         #story-viewer-caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 19; display: block; box-sizing: border-box; padding: 70px 70px calc(18px + env(safe-area-inset-bottom, 0px)) 68px; background: linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0)); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.35; text-shadow: 0 1px 4px rgba(0,0,0,0.6); pointer-events: none; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
         /* Під час свайпу сторі текст, кнопки й аватарка плавно зникають — лишається тільки саме фото/відео */
         /* Поки фото й аватарка вантажаться — усе приховано, а потім з'являється ОДНИМ кадром (без поступового підтягування) */
@@ -3161,6 +3176,13 @@
                 <button class="story-viewer-action-btn" id="story-viewer-save-btn" aria-label="Зберегти">
                     <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
                 </button>
+                <button class="story-viewer-action-btn" id="story-viewer-comment-btn" aria-label="Коментарі">
+                    <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"></path></svg>
+                    <span class="sv-cmt-count"></span>
+                </button>
+                <button class="story-viewer-action-btn" id="story-viewer-share-btn" aria-label="Поділитись">
+                    <svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v14"></path></svg>
+                </button>
                 <button class="story-viewer-action-btn" id="story-viewer-location-btn" aria-label="Показати на карті">
                     <svg viewBox="0 0 24 24"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                 </button>
@@ -3172,9 +3194,6 @@
                 </button>
                 <button class="story-viewer-action-btn" id="story-viewer-dl-btn" aria-label="Зберегти на пристрій">
                     <svg viewBox="0 0 24 24"><path d="M12 3v12"></path><path d="M7 11l5 5 5-5"></path><path d="M4 21h16"></path></svg>
-                </button>
-                <button class="story-viewer-action-btn" id="story-viewer-share-btn" aria-label="Поділитись">
-                    <svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v14"></path></svg>
                 </button>
                 <button class="story-viewer-action-btn" id="story-viewer-more-btn" aria-label="Видалити">
                     <svg viewBox="0 0 24 24"><path d="M3 6h18"></path><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
@@ -8471,6 +8490,7 @@ const tileRefreshing = new Set();
             const moreBtn = document.getElementById('story-viewer-more-btn');
             const pillText = document.getElementById('story-viewer-pill-text');
             const hasEntry = !!(storyViewerEntry && storyViewerEntry.id);
+            document.getElementById('story-viewer-comment-btn').style.display = hasEntry ? 'flex' : 'none';
             const canLike = hasEntry && storyViewerEntry.id !== myId;
             const isOwnEditable = hasEntry && storyViewerEntry.id === myId && (storyViewerSourceType === 'story' || storyViewerSourceType === 'photo');
             likeBtn.style.display = canLike ? 'flex' : 'none';
@@ -8611,6 +8631,7 @@ const tileRefreshing = new Set();
             bars.forEach((b, i) => { b.style.transition = 'none'; b.style.width = i < idx ? '100%' : '0%'; });
             const media = document.getElementById('story-viewer-media'); media.innerHTML = '';
             const s = storyViewerList[idx];
+            try { svBindComments(); } catch (_) {}
             const sMeta = storyForUrl(s.url);
             svSetPosterBg(media, s);
             document.getElementById('sv-text-overlay').textContent = (sMeta && sMeta.text) || '';
@@ -8713,6 +8734,7 @@ const tileRefreshing = new Set();
             const svMenu = document.getElementById('story-viewer-menu'); svMenu.style.display = 'none'; svMenu.innerHTML = '';
             document.getElementById('story-viewer-media').innerHTML = '';
             document.getElementById('story-viewer').style.display = 'none'; document.getElementById('story-viewer').classList.remove('sv-pending');
+            try { svUnbindComments(); } catch (_) {}
             storyViewerEntry = null;
             try { updateHomeCircleVideos(); } catch (_) {}
         }
@@ -8769,6 +8791,7 @@ const tileRefreshing = new Set();
             heart: '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>',
             bookmark: '<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>',
             pin: '<svg viewBox="0 0 24 24"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>',
+            comment: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"></path></svg>',
             chat: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>',
             download: '<svg viewBox="0 0 24 24"><path d="M12 3v12"></path><path d="M7 11l5 5 5-5"></path><path d="M4 21h16"></path></svg>',
             share: '<svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v14"></path></svg>',
@@ -8808,6 +8831,7 @@ const tileRefreshing = new Set();
             if (vis('story-viewer-save-btn')) { const on = saveBtn.classList.contains('saved'); rows.push({ icon: SV_ICONS.bookmark, label: on ? 'Прибрати зі збережених' : 'Зберегти', on, fn: () => saveBtn.click() }); }
             if (vis('story-viewer-location-btn')) rows.push({ icon: SV_ICONS.pin, label: 'Показати на карті', fn: () => document.getElementById('story-viewer-location-btn').click() });
             if (vis('story-viewer-msg-btn')) rows.push({ icon: SV_ICONS.chat, label: 'Написати', fn: () => document.getElementById('story-viewer-msg-btn').click() });
+            if (vis('story-viewer-comment-btn')) rows.push({ icon: SV_ICONS.comment, label: 'Коментарі', fn: () => openSvComments() });
             rows.push({ icon: SV_ICONS.download, label: cur.type === 'video' ? 'Зберегти відео на пристрій' : 'Зберегти фото на пристрій', fn: () => saveMediaToDevice(cur.url) });
             rows.push({ icon: SV_ICONS.share, label: 'Поділитись', fn: () => shareMediaLink(cur.url) });
             if (vis('story-viewer-more-btn')) rows.push({ icon: SV_ICONS.trash, label: 'Видалити', danger: true, fn: () => document.getElementById('story-viewer-more-btn').click() });
@@ -8826,6 +8850,97 @@ const tileRefreshing = new Set();
             menu.onclick = (e) => { if (e.target === menu) closeStoryMenu(false); };
             menu.style.display = 'flex';
         }
+
+        // ---- Коментарі під фото/відео: comments/{власник}/{ключ медіа}/{id} ----
+        let svCmtUnsub = null;
+        function svSafeKey(x) { return String(x).replace(/[.#$\[\]\/]/g, '_'); }
+        function svMediaKey(url) { const t = String(url || ''); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return 'm' + h.toString(36) + t.length.toString(36); }
+        function svCmtPath() {
+            const cur = storyViewerList && storyViewerList[storyViewerIdx];
+            if (!storyViewerEntry || !storyViewerEntry.id || !cur) return null;
+            return `comments/${svSafeKey(storyViewerEntry.id)}/${svMediaKey(cur.url)}`;
+        }
+        function svSetCmtBadge(n) { const el = document.querySelector('#story-viewer-comment-btn .sv-cmt-count'); if (el) el.textContent = n > 0 ? (n > 99 ? '99+' : String(n)) : ''; }
+        function svUnbindComments() { if (svCmtUnsub) { try { svCmtUnsub(); } catch (_) {} svCmtUnsub = null; } svSetCmtBadge(0); }
+        function svBindComments() {
+            if (svCmtUnsub) { try { svCmtUnsub(); } catch (_) {} svCmtUnsub = null; }
+            svSetCmtBadge(0);
+            const path = svCmtPath(); if (!path) return;
+            svCmtUnsub = onValue(ref(db, path), snap => { if (svCmtPath() === path) svSetCmtBadge(snap.size); }, () => {});
+        }
+        function closeSvComments() {
+            const o = document.getElementById('sv-comments-sheet'); if (!o) return;
+            if (o._unsub) { try { o._unsub(); } catch (_) {} }
+            o.classList.add('closing'); setTimeout(() => o.remove(), 220);
+            if (storyViewerAutoAdvance && storyViewerList[storyViewerIdx] && document.getElementById('story-viewer').style.display === 'flex') playStoryAt(storyViewerIdx);
+        }
+        function openSvComments() {
+            const path = svCmtPath(); if (!path) return;
+            clearTimeout(storyViewerTimer);
+            const mediaOwner = storyViewerEntry.id;
+            const old = document.getElementById('sv-comments-sheet'); if (old) old.remove();
+            const ov = document.createElement('div'); ov.id = 'sv-comments-sheet'; ov.className = 'igps-overlay';
+            const sheet = document.createElement('div'); sheet.className = 'igps-sheet'; sheet.style.height = '72dvh';
+            const head = document.createElement('div'); head.className = 'igps-head';
+            const grab = document.createElement('div'); grab.className = 'igps-grab';
+            const title = document.createElement('p'); title.className = 'igps-title'; title.textContent = 'Коментарі';
+            head.append(grab, title);
+            const listEl = document.createElement('div'); listEl.className = 'igps-list';
+            const bar = document.createElement('div'); bar.className = 'cmt-bar';
+            const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 500; inp.placeholder = 'Додати коментар…'; inp.autocomplete = 'off'; inp.enterKeyHint = 'send';
+            const send = document.createElement('button'); send.type = 'button'; send.textContent = 'Надіслати'; send.disabled = true;
+            bar.append(inp, send);
+            sheet.append(head, listEl, bar); ov.appendChild(sheet);
+
+            function render(val) {
+                listEl.innerHTML = '';
+                const arr = Object.keys(val || {}).map(k => Object.assign({ _k: k }, val[k])).filter(c => c && c.text).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                if (!arr.length) { const e = document.createElement('div'); e.className = 'igps-empty'; e.textContent = 'Поки немає коментарів. Напишіть перший'; listEl.appendChild(e); return; }
+                arr.forEach(c => {
+                    const pr = c.uid === myId ? getMyProfileItem() : people.find(x => x.id === c.uid);
+                    const row = document.createElement('div'); row.className = 'cmt-row';
+                    const av = document.createElement('div'); av.className = 'cmt-av';
+                    const ph = pr && pr.photos && pr.photos[0] && !isHeroVideoUrl(pr.photos[0]) ? pr.photos[0] : DEFAULT_AVATAR;
+                    av.style.backgroundImage = 'url("' + ph + '")';
+                    const body = document.createElement('div'); body.className = 'cmt-body';
+                    const nm = document.createElement('b'); nm.textContent = (pr && pr.name) || c.name || 'Користувач';
+                    body.append(nm, document.createTextNode(c.text));
+                    const meta = document.createElement('div'); meta.className = 'cmt-meta';
+                    const tm = document.createElement('span'); try { tm.textContent = c.ts ? formatStoryTime(c.ts) : ''; } catch (_) {}
+                    meta.appendChild(tm);
+                    if (c.uid === myId || mediaOwner === myId) {
+                        const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Видалити';
+                        del.onclick = () => { remove(ref(db, path + '/' + c._k)).catch(() => {}); };
+                        meta.appendChild(del);
+                    }
+                    body.appendChild(meta);
+                    row.append(av, body); listEl.appendChild(row);
+                });
+                listEl.scrollTop = listEl.scrollHeight;
+            }
+            ov._unsub = onValue(ref(db, path), snap => render(snap.val()), () => {
+                listEl.innerHTML = ''; const e = document.createElement('div'); e.className = 'igps-empty'; e.textContent = 'Не вдалось завантажити коментарі'; listEl.appendChild(e);
+            });
+            inp.oninput = () => { send.disabled = !inp.value.trim(); };
+            const doSend = async () => {
+                const text = inp.value.trim().slice(0, 500); if (!text) return;
+                send.disabled = true;
+                try {
+                    await push(ref(db, path), { uid: myId, name: myName || 'Гість', text, ts: serverTimestamp() });
+                    inp.value = '';
+                } catch (e) { alert('Не вдалось надіслати коментар'); }
+                send.disabled = !inp.value.trim();
+            };
+            send.onclick = doSend;
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } });
+            ov.addEventListener('click', e => { if (e.target === ov) closeSvComments(); });
+            let y0 = null, dy = 0;
+            head.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; sheet.style.animation = 'none'; sheet.style.transition = 'none'; }, { passive: true });
+            head.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+            head.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; if (dy > 110) closeSvComments(); else sheet.style.transform = ''; });
+            document.body.appendChild(ov);
+        }
+        document.getElementById('story-viewer-comment-btn').addEventListener('click', (e) => { e.stopPropagation(); openSvComments(); });
         document.getElementById('story-viewer-menu-btn').addEventListener('click', (e) => { e.stopPropagation(); openStoryMenu(); });
         document.getElementById('story-viewer-dots-btn').addEventListener('click', (e) => { e.stopPropagation(); openStoryMenu(); });
         document.getElementById('story-viewer-dl-btn').addEventListener('click', (e) => { e.stopPropagation(); const cur = storyViewerList[storyViewerIdx]; if (cur) saveMediaToDevice(cur.url); });
@@ -8911,9 +9026,11 @@ const tileRefreshing = new Set();
                     const likeB = show('Додати в улюблене', canLike); if (likeB) likeB.classList.toggle('liked', canLike && myFavorites.has(c.id));
                     const saveB = show('Зберегти', canLike); if (saveB) saveB.classList.toggle('saved', canLike && mySaved.has(c.id));
                     show('Показати на карті', !!c.coords);
-                    show('Написати', canLike);
+                    show('Написати', false); show('Зберегти на пристрій', false);
+                    show('Коментарі', !!c.id);
+                    pill.querySelectorAll('.sv-cmt-count').forEach(n => { n.textContent = ''; });
                     show('Меню', false);
-                    show('Видалити', c.id === myId);
+                    show('Видалити', false);
                     const del = btn('Видалити'); if (del) { const sv = del.querySelector('svg'); if (sv) sv.style.stroke = '#ff453a'; }
                     pill.style.pointerEvents = 'none';
                     ghost.appendChild(pill);
