@@ -687,10 +687,10 @@
         .cmt-meta button { border: 0; background: none; padding: 0; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
         /* Бокові іконки без кружків, трохи більші; верхня окрема кнопка локації прибрана (локація лишається в колонці) */
         #story-viewer-map-btn { display: none !important; }
-        .story-viewer-pill-actions > .story-viewer-action-btn, #story-viewer-dots-btn { width: 46px !important; height: 46px !important; background: none !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-        .story-viewer-pill-actions { gap: 6px !important; }
-        .story-viewer-pill-actions > .story-viewer-action-btn svg { width: 30px !important; height: 30px !important; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); }
-        #story-viewer-dots-btn svg { width: 30px !important; height: 30px !important; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); }
+        .story-viewer-pill-actions > .story-viewer-action-btn, #story-viewer-dots-btn { width: 40px !important; height: 40px !important; background: none !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        .story-viewer-pill-actions { gap: 4px !important; }
+        .story-viewer-pill-actions > .story-viewer-action-btn svg { width: 24px !important; height: 24px !important; stroke-width: 1.5 !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.55)); }
+        #story-viewer-dots-btn svg { width: 24px !important; height: 24px !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.55)); }
         .sv-ghost-dots { background: none !important; border: none !important; box-shadow: none !important; }
         #story-viewer-caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 19; display: block; box-sizing: border-box; padding: 70px 70px calc(18px + env(safe-area-inset-bottom, 0px)) 68px; background: linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0)); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.35; text-shadow: 0 1px 4px rgba(0,0,0,0.6); pointer-events: none; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
         /* Під час свайпу сторі текст, кнопки й аватарка плавно зникають — лишається тільки саме фото/відео */
@@ -2025,6 +2025,13 @@
         .ig-menu-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
         /* Ім'я по центру верхньої панелі, під "островком" — решта тексту (нік, біо, статистика)
            лишається на своєму місці поруч з аватаркою нижче. */
+        /* Власна сторінка: зліва зверху — «Улюблені» і «Збережене» */
+        .ig-left-btn { position: absolute; top: calc(52px + env(safe-area-inset-top, 0px)); width: 36px; height: 36px; border: none; background: transparent; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; color: var(--text-color); -webkit-tap-highlight-color: transparent; }
+        #ig-act-fav { left: 14px; } #ig-act-saved { left: 54px; }
+        .ig-left-btn:active { background: rgba(120,120,128,0.18); }
+        .ig-left-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .igps-row .igps-btn.icon { padding: 8px; background: none; color: var(--text-secondary); }
+        .igps-row .igps-btn.icon svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; }
         .ig-top-bar-name { flex: none; min-width: 0; text-align: center; font-size: 16px; font-weight: 700; color: var(--text-color); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
         #ig-content { flex-grow: 1; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding-bottom: 110px; box-sizing: border-box; }
 
@@ -2521,6 +2528,8 @@
     <div id="screen-ig-profile" class="app-screen">
         <div class="ig-top-bar">
             <div class="ig-top-bar-name-row"><p class="ig-top-bar-name" id="ig-top-name"></p></div>
+            <button class="ig-left-btn" id="ig-act-fav" aria-label="Улюблені"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg></button>
+            <button class="ig-left-btn" id="ig-act-saved" aria-label="Збережене"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg></button>
             <button class="ig-menu-btn" id="ig-act-share" aria-label="Поділитись"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg></button>
             <button class="ig-menu-btn" id="ig-settings-btn" aria-label="Налаштування"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
         </div>
@@ -10985,6 +10994,75 @@ const tileRefreshing = new Set();
             render();
         }
         document.getElementById('ig-meta-people').addEventListener('click', e => { const t = e.target.closest('[data-ig-list]'); if (t) openIgPeopleList(t.dataset.igList); });
+
+        // ---- Власна сторінка: списки «Улюблені» (♥) і «Збережене» (закладка) ----
+        function openIgSavedSheet(startTab) {
+            let tab = startTab === 'saved' ? 'saved' : 'fav';
+            const old = document.getElementById('ig-saved-sheet'); if (old) old.remove();
+            const ov = document.createElement('div'); ov.id = 'ig-saved-sheet'; ov.className = 'igps-overlay';
+            const sheet = document.createElement('div'); sheet.className = 'igps-sheet';
+            const head = document.createElement('div'); head.className = 'igps-head';
+            const grab = document.createElement('div'); grab.className = 'igps-grab';
+            const tabs = document.createElement('div'); tabs.className = 'igps-tabs';
+            const tb = {};
+            [['fav', 'Улюблені'], ['saved', 'Збережене']].forEach(([k, label]) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'igps-tab'; b.onclick = () => { tab = k; render(); };
+                tb[k] = { el: b, label }; tabs.appendChild(b);
+            });
+            head.append(grab, tabs);
+            const listEl = document.createElement('div'); listEl.className = 'igps-list';
+            sheet.append(head, listEl); ov.appendChild(sheet);
+            const setOf = k => k === 'fav' ? myFavorites : mySaved;
+            const find = id => people.find(x => x.id === id) || places.find(x => x.id === id) || null;
+            const close = () => { ov.classList.add('closing'); setTimeout(() => ov.remove(), 220); };
+            function render() {
+                ['fav', 'saved'].forEach(k => {
+                    const n = [...setOf(k)].filter(id => find(id)).length;
+                    tb[k].el.textContent = tb[k].label + (n ? ' ' + n : '');
+                    tb[k].el.classList.toggle('active', k === tab);
+                });
+                listEl.innerHTML = '';
+                const items = [...setOf(tab)].map(find).filter(Boolean);
+                if (!items.length) {
+                    const e = document.createElement('div'); e.className = 'igps-empty';
+                    e.textContent = tab === 'fav' ? 'Тут зʼявляться люди й заклади, яким ви поставили ♥' : 'Тут зʼявляться збережені люди й заклади';
+                    listEl.appendChild(e); return;
+                }
+                items.forEach(it => {
+                    const row = document.createElement('div'); row.className = 'igps-row';
+                    const av = document.createElement('div'); av.className = 'igps-av';
+                    av.style.backgroundImage = 'url("' + ((it.photos && it.photos[0] && !isHeroVideoUrl(it.photos[0]) && it.photos[0]) || DEFAULT_AVATAR) + '")';
+                    const info = document.createElement('div'); info.className = 'igps-info';
+                    const nm = document.createElement('div'); nm.className = 'igps-name'; nm.textContent = it.name || 'Без назви';
+                    const sb = document.createElement('div'); sb.className = 'igps-sub'; sb.textContent = it.type === 'place' ? (it.status || 'Заклад') : slugHandle(it.name);
+                    info.append(nm, sb);
+                    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'igps-btn icon';
+                    rm.setAttribute('aria-label', 'Прибрати');
+                    rm.innerHTML = tab === 'fav'
+                        ? '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>'
+                        : '<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>';
+                    rm.onclick = (ev) => {
+                        ev.stopPropagation();
+                        setOf(tab).delete(it.id);
+                        if (tab === 'fav') { saveFavorites(); it.isFav = false; } else saveSaved();
+                        try { renderHomeGrid((document.getElementById('people-search-input') || {}).value || ''); } catch (_) {}
+                        render();
+                    };
+                    row.append(av, info, rm);
+                    row.onclick = () => { close(); openIgProfile(it, it.id === myId); };
+                    listEl.appendChild(row);
+                });
+            }
+            ov.addEventListener('click', e => { if (e.target === ov) close(); });
+            let y0 = null, dy = 0;
+            head.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; sheet.style.animation = 'none'; sheet.style.transition = 'none'; }, { passive: true });
+            head.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+            head.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; if (dy > 110) close(); else sheet.style.transform = ''; });
+            document.body.appendChild(ov);
+            render();
+        }
+        document.getElementById('ig-act-fav').addEventListener('click', () => openIgSavedSheet('fav'));
+        document.getElementById('ig-act-saved').addEventListener('click', () => openIgSavedSheet('saved'));
         function openIgProfile(item, isMine) {
             igCurrentItem = item; igCurrentIsMine = isMine;
             // Сторі, додані на Головній (кнопкою "+" на власному колі), одразу зʼявляються тут же,
@@ -11023,6 +11101,7 @@ const tileRefreshing = new Set();
             document.getElementById('ig-bio-text').innerText = isPlace ? (item.text1 || item.status || '') : (item.about || item.status || '');
             if (isPlace) document.getElementById('ig-bio-handle').innerText = item.status || handle;
             document.getElementById('ig-meta-people').style.display = isPlace ? 'none' : '';
+            ['ig-act-fav', 'ig-act-saved'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = (isMine && !isPlace) ? 'flex' : 'none'; });
             const placeMeta = document.getElementById('ig-meta-place');
             placeMeta.style.display = isPlace ? '' : 'none';
             placeMeta.innerText = isPlace ? (item.text2 || '') : '';
