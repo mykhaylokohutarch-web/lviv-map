@@ -3345,6 +3345,14 @@ html.v2-bigtext #chat-messages li,html.v2-bigtext .settings-row,html.v2-bigtext 
 #call-ui .cu-btns{position:absolute;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:18px}
 #call-ui .cu-btns button{width:62px;height:62px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:24px;cursor:pointer}#call-ui .cu-btns button.off{opacity:.4}
 #call-ui [data-a=end]{background:#ff3b30}#call-ui [data-a=ok]{background:#34c759}#call-ui:not(.incoming) [data-a=ok],#call-ui.incoming [data-a=mute],#call-ui.incoming [data-a=cam],#call-ui:not(.video) [data-a=cam]{display:none}
+#call-ui #call-audio{display:none}
+#perm-sheet{display:none;position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;font-family:-apple-system,system-ui,sans-serif}#perm-sheet.show{display:flex}
+#perm-sheet .ps-card{width:100%;max-width:440px;background:#fff;color:#1c1c1e;border-radius:20px 20px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#perm-sheet h3{margin:0 0 8px;font-size:19px;font-weight:700;line-height:1.25}#perm-sheet .ps-txt{margin:0 0 12px;font-size:15px;line-height:1.45;color:#3a3a3c}
+#perm-sheet .ps-steps{margin:0 0 18px;padding-left:22px;font-size:15px;line-height:1.5}#perm-sheet .ps-steps li{margin:4px 0}#perm-sheet .ps-steps:empty{display:none}
+#perm-sheet .ps-btns{display:flex;flex-direction:column;gap:8px}#perm-sheet .ps-btns button{height:50px;border-radius:14px;border:0;font-size:16px;font-weight:600;cursor:pointer}
+#perm-sheet [data-p=retry]{background:#34c759;color:#fff}#perm-sheet [data-p=close]{background:#f2f2f7;color:#1c1c1e}#perm-sheet button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+@media (prefers-color-scheme:dark){#perm-sheet .ps-card{background:#1c1c1e;color:#fff}#perm-sheet .ps-txt{color:#c7c7cc}#perm-sheet [data-p=close]{background:#2c2c2e;color:#fff}}
 </style>
 <script id="v2-i18n">
 var V2_EN=(localStorage.getItem('settings_lang_en')==='1');
@@ -6563,7 +6571,7 @@ const tileRefreshing = new Set();
         async function v2RecStart(){
             if(v2Rec||!currentChatPath)return;
             if(!navigator.mediaDevices||!window.MediaRecorder){alert('Запис голосу не підтримується на цьому пристрої.');return;}
-            let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){alert('Немає доступу до мікрофона. Дозвольте його в налаштуваннях.');return;}
+            const st=await v2GetMedia({audio:true},false,()=>v2RecStart());if(!st)return;
             const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
             const mr=new MediaRecorder(st,mt?{mimeType:mt}:{}),peaks=[],buf=new Uint8Array(256);
             let ac=null,an=null;try{ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=256;ac.createMediaStreamSource(st).connect(an);}catch(_){}
@@ -6666,12 +6674,60 @@ const tileRefreshing = new Set();
 
         // ===== v2: аудіо- та відеодзвінки (WebRTC, сигналізація через Firebase) =====
         // Для стабільного зв'язку в мобільних мережах додайте сюди свій TURN-сервер.
-        const V2ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+        // Безкоштовний TURN: зареєструйтесь на metered.ca (Open Relay, 20 ГБ/міс) і вставте сюди свій URL з apiKey,
+        // напр. 'https://ВАШ-АПП.metered.live/api/v1/turn/credentials?apiKey=КЛЮЧ'. Без TURN дзвінки між мобільними мережами часто не з'єднуються.
+        const V2TURN_URL='';
+        const V2ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+            {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:2};
+        let v2IceCache=null,v2IceAt=0;
+        async function v2Ice(){if(!V2TURN_URL)return V2ICE;if(v2IceCache&&Date.now()-v2IceAt<3600000)return v2IceCache;
+            try{const r=await fetch(V2TURN_URL);const a=await r.json();if(Array.isArray(a)&&a.length){v2IceCache={iceServers:[V2ICE.iceServers[0],...a]};v2IceAt=Date.now();return v2IceCache;}}catch(_){}return V2ICE;}
+        // ---- доступ до мікрофона/камери: системний запит + підказка, як увімкнути, якщо заборонено ----
+        function v2Platform(){const tg=window.Telegram&&window.Telegram.WebApp,u=navigator.userAgent||'';
+            const os=(/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))?'ios':/Android/.test(u)?'android':/Mac/.test(u)?'mac':/Win/.test(u)?'win':'other';
+            return {tg:!!(tg&&tg.initData),os,pwa:!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))};}
+        function v2PermSteps(video){const P=v2Platform(),W=video?'«Мікрофон» і «Камера»':'«Мікрофон»',w=video?'мікрофона й камери':'мікрофона';
+            if(P.os==='ios'&&(P.tg||P.pwa))return ['Відкрийте «Параметри» на iPhone',P.tg?'Прокрутіть униз до «Telegram»':'Прокрутіть до «Safari»',`Увімкніть ${W}`,'Поверніться сюди й натисніть «Спробувати ще раз»'];
+            if(P.os==='ios')return ['Торкніться «аА» ліворуч від адреси сайту','Виберіть «Параметри вебсайту»',`Для ${w} виберіть «Дозволити»`,'Натисніть «Спробувати ще раз»'];
+            if(P.os==='android'&&P.tg)return ['Відкрийте «Налаштування» телефона','«Застосунки» → «Telegram» → «Дозволи»',`Дозвольте ${W}`,'Поверніться сюди й натисніть «Спробувати ще раз»'];
+            if(P.os==='android')return ['Торкніться значка ліворуч від адреси сайту','Відкрийте «Дозволи»',`Увімкніть ${W}`,'Натисніть «Спробувати ще раз»'];
+            if(P.tg&&P.os==='mac')return ['Системні параметри → «Приватність і безпека»',`Відкрийте ${W} і увімкніть Telegram`,'Перезапустіть Telegram'];
+            if(P.tg&&P.os==='win')return ['Параметри Windows → «Конфіденційність і безпека»',`Відкрийте ${W} і дозвольте доступ класичним застосункам`,'Перезапустіть Telegram'];
+            return ['Натисніть значок замка або налаштувань ліворуч від адреси сайту',`Для ${w} виберіть «Дозволити»`,'Натисніть «Спробувати ще раз»'];}
+        function v2Perm(kind,video,retry){let e=document.getElementById('perm-sheet');
+            if(!e){e=document.createElement('div');e.id='perm-sheet';
+                e.innerHTML='<div class="ps-card" role="dialog" aria-modal="true" aria-labelledby="ps-h"><h3 id="ps-h"></h3><p class="ps-txt"></p><ol class="ps-steps"></ol><div class="ps-btns"><button type="button" data-p="retry">Спробувати ще раз</button><button type="button" data-p="close">Закрити</button></div></div>';
+                document.body.appendChild(e);
+                e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target!==e&&!b)return;const f=b&&b.dataset.p==='retry'?e._retry:null;e.classList.remove('show');e._retry=null;f&&f();});}
+            const w=video?'мікрофона й камери':'мікрофона',T={
+                denied:['Потрібен доступ до '+w,'Доступ зараз заборонено, тому дзвінок не почнеться. Увімкніть його:',v2PermSteps(video)],
+                nodevice:[video?'Не знайдено мікрофон або камеру':'Не знайдено мікрофон','Підключіть пристрій або перевірте, чи він увімкнений.',[]],
+                busy:[(video?'Камера чи мікрофон':'Мікрофон')+' зайняті','Їх використовує інший застосунок. Завершіть інший дзвінок або запис і спробуйте ще раз.',[]],
+                insecure:['Потрібне захищене з’єднання','Браузер дає доступ до '+w+' лише на сторінках з https://. Відкрийте застосунок за https-адресою.',[]],
+                unsupported:['Дзвінки тут не підтримуються','Цей застосунок або браузер не дає доступу до '+w+'. Оновіть Telegram або відкрийте посилання в Safari чи Chrome.',[]]}[kind]||[];
+            e.querySelector('h3').textContent=T[0];e.querySelector('.ps-txt').textContent=T[1];
+            const ol=e.querySelector('.ps-steps');ol.innerHTML='';(T[2]||[]).forEach(t=>{const li=document.createElement('li');li.textContent=t;ol.appendChild(li);});
+            const rb=e.querySelector('[data-p=retry]');rb.style.display=retry&&kind!=='unsupported'&&kind!=='insecure'?'':'none';e._retry=retry||null;
+            e.classList.add('show');setTimeout(()=>{(rb.style.display==='none'?e.querySelector('[data-p=close]'):rb).focus();},50);
+            try{window.tgHaptic&&tgHaptic()&&tgHaptic().notificationOccurred('error');}catch(_){}}
+        // Викликає системне вікно «Дозволити доступ…»; якщо заборонено — показує, де це ввімкнути.
+        async function v2GetMedia(cons,video,retry){
+            if(!window.isSecureContext&&location.hostname!=='localhost'){v2Perm('insecure',video,retry);return null;}
+            if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){v2Perm('unsupported',video,retry);return null;}
+            try{return await navigator.mediaDevices.getUserMedia(cons);}catch(e){const n=e&&e.name||'';
+                if(video&&/NotFound|Overconstrained|NotReadable|TrackStart/.test(n)){try{return await navigator.mediaDevices.getUserMedia({audio:cons.audio});}catch(_){}}
+                v2Perm(/NotFound|DevicesNotFound/.test(n)?'nodevice':/NotReadable|TrackStart|Abort/.test(n)?'busy':'denied',video,retry);return null;}}
+        let v2NeedTap=false;
+        function v2PlayRemote(s){const v=document.getElementById('call-remote'),a=document.getElementById('call-audio');if(!s||!v||!a)return;
+            if(v.srcObject!==s)v.srcObject=s;if(a.srcObject!==s)a.srcObject=s;
+            const go=()=>{v.play&&v.play().catch(()=>{});return a.play?a.play():Promise.resolve();};
+            go().then(()=>{v2NeedTap=false;}).catch(()=>{v2NeedTap=true;const e=document.getElementById('call-ui'),st=e&&e.querySelector('.cu-st');if(st)st.textContent='Торкніться екрана, щоб чути співрозмовника';
+                const h=()=>{e.removeEventListener('click',h);go().then(()=>{v2NeedTap=false;}).catch(()=>{});};e.addEventListener('click',h);});}
         let v2C=null,v2RingT=0,v2RingAc=null;
         const v2On=(r,cb)=>{onValue(r,cb);return()=>off(r);}, v2OnChild=(r,cb)=>{onChildAdded(r,cb);return()=>off(r);};
         function v2CallBtns(){const ok=!currentChatIsGroup&&currentChatOtherId&&/^dms\//.test(v2Path||'');const r=document.querySelector('#chat-thread-wrap .chat-input-row');if(r)r.classList.toggle('no-call',!ok);}
         function v2CallEl(){let e=document.getElementById('call-ui');if(!e){e=document.createElement('div');e.id='call-ui';
-            e.innerHTML='<video id="call-remote" autoplay playsinline></video><div class="cu-ava"></div><div class="cu-name"></div><div class="cu-st"></div><video id="call-local" autoplay playsinline muted></video><div class="cu-btns"><button data-a="mute" aria-label="Мікрофон">'+v2Svg('mic',24)+'</button><button data-a="cam" aria-label="Камера">'+v2Svg('video',24)+'</button><button data-a="end" aria-label="Завершити"><span style="display:inline-flex;transform:rotate(135deg)">'+v2Svg('phone',24)+'</span></button><button data-a="ok" aria-label="Відповісти">'+v2Svg('phone',24)+'</button></div>';
+            e.innerHTML='<video id="call-remote" autoplay playsinline muted></video><audio id="call-audio" autoplay playsinline></audio><div class="cu-ava"></div><div class="cu-name"></div><div class="cu-st"></div><video id="call-local" autoplay playsinline muted></video><div class="cu-btns"><button data-a="mute" aria-label="Мікрофон">'+v2Svg('mic',24)+'</button><button data-a="cam" aria-label="Камера">'+v2Svg('video',24)+'</button><button data-a="end" aria-label="Завершити"><span style="display:inline-flex;transform:rotate(135deg)">'+v2Svg('phone',24)+'</span></button><button data-a="ok" aria-label="Відповісти">'+v2Svg('phone',24)+'</button></div>';
             document.body.appendChild(e);e.querySelector('.cu-btns').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)v2CallAct(b.dataset.a);});}return e;}
         function v2Ring(on){clearInterval(v2RingT);if(!on)return;const beep=()=>{try{const ac=v2RingAc=v2RingAc||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=440;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.4);}catch(_){}if(navigator.vibrate)navigator.vibrate([300,200,300]);};beep();v2RingT=setInterval(beep,2000);}
         function v2CallUi(st,incoming){const C=v2C,e=v2CallEl();e.className=(incoming?'incoming ':'')+(C&&C.video?'video ':'')+'show';
@@ -6681,30 +6737,34 @@ const tileRefreshing = new Set();
         function v2Cand(C,c){if(!c)return;if(C.pc&&C.pc.remoteDescription)C.pc.addIceCandidate(c).catch(()=>{});else(C.pend=C.pend||[]).push(c);}
         function v2Flush(C){(C.pend||[]).forEach(c=>C.pc.addIceCandidate(c).catch(()=>{}));C.pend=[];}
         function v2CallConnected(C){if(C.connected)return;C.connected=true;clearTimeout(C.timeout);v2Ring(false);C.t0=Date.now();
-            C.timer=setInterval(()=>{const st=document.querySelector('#call-ui .cu-st');if(st)st.textContent=v2Fmt((Date.now()-C.t0)/1000);},1000);}
-        async function v2CallMedia(video,C){
-            if(!navigator.mediaDevices||!window.RTCPeerConnection){alert('Дзвінки не підтримуються на цьому пристрої.');return null;}
-            try{C.local=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false});}catch(e){alert('Немає доступу до мікрофона. Дозвольте його в налаштуваннях.');return null;}
-            C.pc=new RTCPeerConnection(V2ICE);C.subs=C.subs||[];C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
-            C.pc.ontrack=e=>{const r=document.getElementById('call-remote');if(r.srcObject!==e.streams[0]){r.srcObject=e.streams[0];r.play&&r.play().catch(()=>{});}};
+            C.timer=setInterval(()=>{const st=document.querySelector('#call-ui .cu-st');if(st)st.textContent=v2Fmt((Date.now()-C.t0)/1000)+(v2NeedTap?' · торкніться, щоб чути':'');},1000);}
+        async function v2CallMedia(video,C,retry){
+            if(!window.RTCPeerConnection){v2Perm('unsupported',video,null);return null;}
+            const st=await v2GetMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false},video,retry);
+            if(!st)return null;if(v2C&&v2C!==C){st.getTracks().forEach(t=>t.stop());return null;}
+            C.local=st;v2CallEl();C.pc=new RTCPeerConnection(await v2Ice());C.subs=C.subs||[];C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
+            C.pc.ontrack=e=>v2PlayRemote(e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]));
             C.pc.onconnectionstatechange=()=>{const x=C.pc.connectionState;if(x==='connected')v2CallConnected(C);else if(x==='failed')v2CallEnd(true,'failed');
                 else if(x==='disconnected')setTimeout(()=>{if(v2C===C&&C.pc.connectionState==='disconnected')v2CallEnd(true,'failed');},6000);};
             v2C=C;return C;
         }
+        let v2Starting=false;
         async function v2CallStart(video){
-            if(v2C||!currentChatOtherId||currentChatIsGroup)return;
+            if(v2C||v2Starting||!currentChatOtherId||currentChatIsGroup)return;v2Starting=true;try{
             const to=currentChatOtherId,id='c_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),base=`calls/${id}`;
-            const C=await v2CallMedia(video,{id,role:'caller',video,peer:to,peerName:currentChatOtherName,peerPhoto:currentChatOtherPhoto,convPath:currentChatPath});if(!C)return;
+            const C=await v2CallMedia(video,{id,role:'caller',video,peer:to,peerName:currentChatOtherName,peerPhoto:currentChatOtherPhoto,convPath:currentChatPath},()=>v2CallStart(video));if(!C)return;
             v2CallUi('Дзвінок…');
             C.pc.onicecandidate=e=>{if(e.candidate)push(ref(db,`${base}/ice/caller`),e.candidate.toJSON());};
-            try{const o=await C.pc.createOffer();await C.pc.setLocalDescription(o);
+            try{const o=await C.pc.createOffer();
                 await set(ref(db,base),{from:myId,to,video,offer:{type:o.type,sdp:o.sdp},ts:Date.now()});
+                await C.pc.setLocalDescription(o);
                 await set(ref(db,`callInvites/${to}`),{id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:(myProfile&&myProfile.photos&&myProfile.photos[0])||'',video,ts:Date.now()});
             }catch(e){v2CallEnd(false,'failed');return;}
             C.subs.push(v2On(ref(db,`${base}/answer`),sn=>{const a=sn.val();if(a&&!C.pc.remoteDescription)C.pc.setRemoteDescription(a).then(()=>v2Flush(C)).catch(()=>{});}));
             C.subs.push(v2OnChild(ref(db,`${base}/ice/callee`),sn=>v2Cand(C,sn.val())));
             C.subs.push(v2On(ref(db,`${base}/ended`),sn=>{if(sn.val())v2CallEnd(false,sn.val());}));
             C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(true,'missed');},45000);
+            }finally{v2Starting=false;}
         }
         function v2Incoming(inv){
             const C={id:inv.id,role:'callee',video:!!inv.video,peer:inv.from,peerName:inv.name,peerPhoto:inv.photo,subs:[]};v2C=C;
@@ -6713,9 +6773,9 @@ const tileRefreshing = new Set();
             C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(false,'missed');},45000);
         }
         async function v2CallAccept(){
-            const C=v2C;if(!C||C.role!=='callee'||C.pc)return;v2Ring(false);
-            const d=(await get(ref(db,`calls/${C.id}`))).val();if(!d||d.ended){v2CallEnd(false,'ended');return;}
-            if(!(await v2CallMedia(C.video,C))){v2CallEnd(true,'declined');return;}
+            const C=v2C;if(!C||C.role!=='callee'||C.pc||C.accepting)return;C.accepting=true;v2Ring(false);
+            const d=(await get(ref(db,`calls/${C.id}`))).val();if(!d||d.ended){C.accepting=false;v2CallEnd(false,'ended');return;}
+            if(!(await v2CallMedia(C.video,C,()=>v2CallAccept()))){C.accepting=false;if(v2C===C)v2CallUi('Дайте доступ і відповідайте — дзвінок ще триває',true);return;}
             v2CallUi('Підключення…');
             C.pc.onicecandidate=e=>{if(e.candidate)push(ref(db,`calls/${C.id}/ice/callee`),e.candidate.toJSON());};
             try{await C.pc.setRemoteDescription(d.offer);v2Flush(C);const a=await C.pc.createAnswer();await C.pc.setLocalDescription(a);
@@ -6733,7 +6793,7 @@ const tileRefreshing = new Set();
                 setTimeout(()=>remove(ref(db,`calls/${C.id}`)).catch(()=>{}),5000);}
             const M={missed:'Без відповіді',declined:'Відхилено',busy:'Зайнято',failed:'Зʼєднання втрачено'},e=v2CallEl();
             e.classList.remove('incoming');e.querySelector('.cu-st').textContent=M[reason]||'Завершено';
-            const r=document.getElementById('call-remote');if(r)r.srcObject=null;
+            const r=document.getElementById('call-remote');if(r)r.srcObject=null;const au=document.getElementById('call-audio');if(au)au.srcObject=null;v2NeedTap=false;
             setTimeout(()=>{if(!v2C)e.classList.remove('show');},1400);
         }
         function v2CallAct(a){
