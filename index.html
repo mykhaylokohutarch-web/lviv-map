@@ -656,14 +656,12 @@
         #story-viewer-menu-btn { display: none !important; }
         #story-viewer-more-btn svg { stroke: #ff453a; }
         /* Перегляд фото/відео з особистої сторінки: замість колонки кнопок справа — «···» внизу зліва, у ньому всі дії */
-        #story-viewer-dots-btn { display: none; position: absolute; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 42px; height: 42px; padding: 0; border-radius: 50%; align-items: center; justify-content: center; cursor: pointer; background: rgba(28,28,30,0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); -webkit-tap-highlight-color: transparent; }
+        #story-viewer-dots-btn { display: none; position: absolute; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 42px; height: 42px; padding: 0; border-radius: 50%; align-items: center; justify-content: center; cursor: pointer; background: rgba(28,28,30,0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); -webkit-tap-highlight-color: transparent; }
         #story-viewer-dots-btn svg { width: 24px; height: 24px; fill: #fff; stroke: none; }
         #story-viewer-dots-btn:active { transform: scale(0.92); }
         #story-viewer.sv-dots-mode #story-viewer-dots-btn { display: flex; }
         #story-viewer.sv-dots-mode #story-viewer-pill, #story-viewer.sv-dots-mode #story-viewer-map-btn { display: none !important; }
         /* Коли знизу зліва вже є аватарка людини (Головна, карта) — «···» стає одразу праворуч від неї */
-        #story-viewer.sv-dots-offset #story-viewer-dots-btn { left: 66px; }
-        #story-viewer.sv-dots-offset #story-viewer-caption { padding-left: 120px; }
         .sv-ghost-dots { position: absolute; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(28,28,30,0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); box-sizing: border-box; }
         .sv-ghost-dots.offset { left: 66px; }
         .sv-ghost-dots svg { width: 24px; height: 24px; fill: #fff; }
@@ -8495,8 +8493,9 @@ const tileRefreshing = new Set();
                 profBtn.style.backgroundImage = `url('${thumbUrl(ph, 100)}')`;
                 profBtn.style.display = 'block';
             } else { profBtn.style.display = 'none'; }
-            svEl.classList.add('sv-dots-mode');
-            svEl.classList.toggle('sv-dots-offset', profBtn.style.display === 'block');
+            // «···» справа — лише коли власник дивиться фото/відео на СВОЇЙ сторінці; скрізь інде — колонка кнопок збоку, як було
+            svEl.classList.toggle('sv-dots-mode', !!(profAlreadyOpen && igCurrentIsMine && storyViewerEntry && storyViewerEntry.id === myId));
+            svEl.classList.remove('sv-dots-offset');
             closeStoryMenu(true);
             const wrap = document.getElementById('story-viewer-bars'); wrap.innerHTML = '';
             storyViewerList.forEach(() => {
