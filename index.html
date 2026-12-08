@@ -685,6 +685,13 @@
         .cmt-body b { font-weight: 600; margin-right: 6px; }
         .cmt-meta { margin-top: 3px; font-size: 12px; color: var(--text-secondary); display: flex; gap: 12px; }
         .cmt-meta button { border: 0; background: none; padding: 0; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+        /* Бокові іконки без кружків, трохи більші; верхня окрема кнопка локації прибрана (локація лишається в колонці) */
+        #story-viewer-map-btn { display: none !important; }
+        .story-viewer-pill-actions > .story-viewer-action-btn, #story-viewer-dots-btn { width: 46px !important; height: 46px !important; background: none !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        .story-viewer-pill-actions { gap: 6px !important; }
+        .story-viewer-pill-actions > .story-viewer-action-btn svg { width: 30px !important; height: 30px !important; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); }
+        #story-viewer-dots-btn svg { width: 30px !important; height: 30px !important; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); }
+        .sv-ghost-dots { background: none !important; border: none !important; box-shadow: none !important; }
         #story-viewer-caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 19; display: block; box-sizing: border-box; padding: 70px 70px calc(18px + env(safe-area-inset-bottom, 0px)) 68px; background: linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0)); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.35; text-shadow: 0 1px 4px rgba(0,0,0,0.6); pointer-events: none; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
         /* Під час свайпу сторі текст, кнопки й аватарка плавно зникають — лишається тільки саме фото/відео */
         /* Поки фото й аватарка вантажаться — усе приховано, а потім з'являється ОДНИМ кадром (без поступового підтягування) */
