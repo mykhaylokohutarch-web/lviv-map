@@ -2466,7 +2466,7 @@
                 <div class="ig-hero-mid">
                     <p class="ig-bio-handle" id="ig-bio-handle"></p>
                     <p class="ig-bio-text" id="ig-bio-text"></p>
-                    <p class="ig-meta-line" id="ig-meta-people"><span id="ig-stat-followers">0</span> підписників · <span id="ig-stat-following">0</span> підписок</p>
+                    <p class="ig-meta-line" id="ig-meta-people"><span class="ig-stat-link" data-ig-list="followers" style="font-weight:400;cursor:pointer;color:var(--text-secondary)"><span id="ig-stat-followers">0</span> підписників</span> · <span class="ig-stat-link" data-ig-list="following" style="font-weight:400;cursor:pointer;color:var(--text-secondary)"><span id="ig-stat-following">0</span> підписок</span></p>
                     <p class="ig-meta-line" id="ig-meta-place" style="display:none"></p>
                     <button class="ig-coupon-btn" id="ig-place-coupon" style="display:none">Отримати купон</button>
                 </div>
@@ -7057,7 +7057,7 @@ const tileRefreshing = new Set();
         let myFollowing = new Set(); let myFollowers = new Set();
         function refreshMyIgStats() {
             try {
-                if (igCurrentIsMine) setIgStats(new Set([...myFriends, ...myFollowers]).size, new Set([...myFriends, ...myFollowing]).size);
+                if (igCurrentIsMine) { const f = new Set([...myFriends, ...myFollowers]), g = new Set([...myFriends, ...myFollowing]); setIgStats(f.size, g.size); setIgLists(f, g); }
             } catch (e) {}
         }
         function refreshHomeAfterRelations() {
@@ -10679,6 +10679,25 @@ const tileRefreshing = new Set();
             document.getElementById('ig-stat-followers').innerText = followers;
             document.getElementById('ig-stat-following').innerText = (following === undefined ? followers : following);
         }
+        // Списки для дотику по «підписників» / «підписок»: id людей, а не лише лічильники.
+        let igListIds = { followers: [], following: [] };
+        function setIgLists(f, g) { igListIds = { followers: [...f], following: [...g] }; }
+        function openIgPeopleList(kind) {
+            const list = (igListIds[kind] || []).map(id => people.find(x => x.id === id)).filter(Boolean);
+            bizOverlay(c => {
+                c.appendChild(bizEl('h3', 'margin:0 0 10px', kind === 'followers' ? 'Підписники' : 'Підписки'));
+                if (!list.length) c.appendChild(bizEl('p', 'opacity:.6', 'Поки нікого'));
+                list.forEach(pr => {
+                    const r = bizEl('button', 'display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border:0;background:none;color:inherit;text-align:left;font-size:15px');
+                    const av = bizEl('span', 'width:44px;height:44px;border-radius:50%;background:#888 center/cover no-repeat;flex:none');
+                    av.style.backgroundImage = 'url("' + ((pr.photos && pr.photos[0]) || DEFAULT_AVATAR) + '")';
+                    r.appendChild(av); r.appendChild(bizEl('b', null, pr.name || 'Гість'));
+                    r.onclick = () => { const o = document.getElementById('biz-overlay'); if (o) o.remove(); openIgProfile(pr, pr.id === myId); };
+                    c.appendChild(r);
+                });
+            });
+        }
+        document.getElementById('ig-meta-people').addEventListener('click', e => { const t = e.target.closest('[data-ig-list]'); if (t) openIgPeopleList(t.dataset.igList); });
         function openIgProfile(item, isMine) {
             igCurrentItem = item; igCurrentIsMine = isMine;
             // Сторі, додані на Головній (кнопкою "+" на власному колі), одразу зʼявляються тут же,
@@ -10723,7 +10742,7 @@ const tileRefreshing = new Set();
             document.getElementById('ig-place-coupon').style.display = isPlace ? '' : 'none';
             // Реальні числа: підписники (хто підписаний на людину) і підписки (на кого підписана вона) —
             // окремі списки; друзі (взаємні) входять в обидва.
-            setIgStats(0, 0);
+            setIgStats(0, 0); setIgLists([], []);
             if (isMine) refreshMyIgStats();
             else if (!isPlace) {
                 const idKey = item.id;
@@ -10732,7 +10751,7 @@ const tileRefreshing = new Set();
                     const friends = Object.keys(fr.val() || {});
                     const followers = new Set([...friends, ...Object.keys(fo.val() || {})]);
                     const following = new Set([...friends, ...Object.keys(fg.val() || {})]);
-                    setIgStats(followers.size, following.size);
+                    setIgStats(followers.size, following.size); setIgLists(followers, following);
                 }).catch(() => {});
             }
 
