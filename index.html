@@ -3349,7 +3349,7 @@ html.v2-bigtext #chat-messages li,html.v2-bigtext .settings-row,html.v2-bigtext 
 #perm-sheet{display:none;position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;font-family:-apple-system,system-ui,sans-serif}#perm-sheet.show{display:flex}
 #perm-sheet .ps-card{width:100%;max-width:440px;background:#fff;color:#1c1c1e;border-radius:20px 20px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 #perm-sheet h3{margin:0 0 8px;font-size:19px;font-weight:700;line-height:1.25}#perm-sheet .ps-txt{margin:0 0 12px;font-size:15px;line-height:1.45;color:#3a3a3c}
-#perm-sheet .ps-steps{margin:0 0 18px;padding-left:22px;font-size:15px;line-height:1.5}#perm-sheet .ps-steps li{margin:4px 0}#perm-sheet .ps-steps:empty{display:none}
+#perm-sheet .ps-steps{margin:0 0 18px;padding-left:22px;font-size:15px;line-height:1.5}#perm-sheet .ps-steps li{margin:4px 0}#perm-sheet .ps-steps:empty{display:none}#perm-sheet .ps-code{margin:-8px 0 14px;font-size:12px;color:#8e8e93}#perm-sheet .ps-code:empty{display:none}
 #perm-sheet .ps-btns{display:flex;flex-direction:column;gap:8px}#perm-sheet .ps-btns button{height:50px;border-radius:14px;border:0;font-size:16px;font-weight:600;cursor:pointer}
 #perm-sheet [data-p=retry]{background:#34c759;color:#fff}#perm-sheet [data-p=close]{background:#f2f2f7;color:#1c1c1e}#perm-sheet button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
 @media (prefers-color-scheme:dark){#perm-sheet .ps-card{background:#1c1c1e;color:#fff}#perm-sheet .ps-txt{color:#c7c7cc}#perm-sheet [data-p=close]{background:#2c2c2e;color:#fff}}
@@ -6677,7 +6677,8 @@ const tileRefreshing = new Set();
         // Безкоштовний TURN: зареєструйтесь на metered.ca (Open Relay, 20 ГБ/міс) і вставте сюди свій URL з apiKey,
         // напр. 'https://ВАШ-АПП.metered.live/api/v1/turn/credentials?apiKey=КЛЮЧ'. Без TURN дзвінки між мобільними мережами часто не з'єднуються.
         const V2TURN_URL='';
-        const V2ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+        const V2ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478','stun:freestun.net:3478']},
+            {urls:['turn:freestun.net:3478'],username:'free',credential:'free'},
             {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:2};
         let v2IceCache=null,v2IceAt=0;
         async function v2Ice(){if(!V2TURN_URL)return V2ICE;if(v2IceCache&&Date.now()-v2IceAt<3600000)return v2IceCache;
@@ -6694,9 +6695,9 @@ const tileRefreshing = new Set();
             if(P.tg&&P.os==='mac')return ['Системні параметри → «Приватність і безпека»',`Відкрийте ${W} і увімкніть Telegram`,'Перезапустіть Telegram'];
             if(P.tg&&P.os==='win')return ['Параметри Windows → «Конфіденційність і безпека»',`Відкрийте ${W} і дозвольте доступ класичним застосункам`,'Перезапустіть Telegram'];
             return ['Натисніть значок замка або налаштувань ліворуч від адреси сайту',`Для ${w} виберіть «Дозволити»`,'Натисніть «Спробувати ще раз»'];}
-        function v2Perm(kind,video,retry){let e=document.getElementById('perm-sheet');
+        function v2Perm(kind,video,retry,code){let e=document.getElementById('perm-sheet');
             if(!e){e=document.createElement('div');e.id='perm-sheet';
-                e.innerHTML='<div class="ps-card" role="dialog" aria-modal="true" aria-labelledby="ps-h"><h3 id="ps-h"></h3><p class="ps-txt"></p><ol class="ps-steps"></ol><div class="ps-btns"><button type="button" data-p="retry">Спробувати ще раз</button><button type="button" data-p="close">Закрити</button></div></div>';
+                e.innerHTML='<div class="ps-card" role="dialog" aria-modal="true" aria-labelledby="ps-h"><h3 id="ps-h"></h3><p class="ps-txt"></p><ol class="ps-steps"></ol><p class="ps-code"></p><div class="ps-btns"><button type="button" data-p="retry">Спробувати ще раз</button><button type="button" data-p="close">Закрити</button></div></div>';
                 document.body.appendChild(e);
                 e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target!==e&&!b)return;const f=b&&b.dataset.p==='retry'?e._retry:null;e.classList.remove('show');e._retry=null;f&&f();});}
             const w=video?'мікрофона й камери':'мікрофона',T={
@@ -6705,7 +6706,7 @@ const tileRefreshing = new Set();
                 busy:[(video?'Камера чи мікрофон':'Мікрофон')+' зайняті','Їх використовує інший застосунок. Завершіть інший дзвінок або запис і спробуйте ще раз.',[]],
                 insecure:['Потрібне захищене з’єднання','Браузер дає доступ до '+w+' лише на сторінках з https://. Відкрийте застосунок за https-адресою.',[]],
                 unsupported:['Дзвінки тут не підтримуються','Цей застосунок або браузер не дає доступу до '+w+'. Оновіть Telegram або відкрийте посилання в Safari чи Chrome.',[]]}[kind]||[];
-            e.querySelector('h3').textContent=T[0];e.querySelector('.ps-txt').textContent=T[1];
+            e.querySelector('h3').textContent=T[0];e.querySelector('.ps-code').textContent=code?'Код: '+code:'';e.querySelector('.ps-txt').textContent=T[1];
             const ol=e.querySelector('.ps-steps');ol.innerHTML='';(T[2]||[]).forEach(t=>{const li=document.createElement('li');li.textContent=t;ol.appendChild(li);});
             const rb=e.querySelector('[data-p=retry]');rb.style.display=retry&&kind!=='unsupported'&&kind!=='insecure'?'':'none';e._retry=retry||null;
             e.classList.add('show');setTimeout(()=>{(rb.style.display==='none'?e.querySelector('[data-p=close]'):rb).focus();},50);
@@ -6716,7 +6717,7 @@ const tileRefreshing = new Set();
             if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){v2Perm('unsupported',video,retry);return null;}
             try{return await navigator.mediaDevices.getUserMedia(cons);}catch(e){const n=e&&e.name||'';
                 if(video&&/NotFound|Overconstrained|NotReadable|TrackStart/.test(n)){try{return await navigator.mediaDevices.getUserMedia({audio:cons.audio});}catch(_){}}
-                v2Perm(/NotFound|DevicesNotFound/.test(n)?'nodevice':/NotReadable|TrackStart|Abort/.test(n)?'busy':'denied',video,retry);return null;}}
+                console.warn('getUserMedia',e);v2Perm(/NotFound|DevicesNotFound/.test(n)?'nodevice':/NotReadable|TrackStart|Abort/.test(n)?'busy':'denied',video,retry,(n||'error')+(e&&e.message?' — '+e.message:''));return null;}}
         let v2NeedTap=false;
         function v2PlayRemote(s){const v=document.getElementById('call-remote'),a=document.getElementById('call-audio');if(!s||!v||!a)return;
             if(v.srcObject!==s)v.srcObject=s;if(a.srcObject!==s)a.srcObject=s;
@@ -6744,10 +6745,25 @@ const tileRefreshing = new Set();
             if(!st)return null;if(v2C&&v2C!==C){st.getTracks().forEach(t=>t.stop());return null;}
             C.local=st;v2CallEl();C.pc=new RTCPeerConnection(await v2Ice());C.subs=C.subs||[];C.local.getTracks().forEach(t=>C.pc.addTrack(t,C.local));
             C.pc.ontrack=e=>v2PlayRemote(e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]));
-            C.pc.onconnectionstatechange=()=>{const x=C.pc.connectionState;if(x==='connected')v2CallConnected(C);else if(x==='failed')v2CallEnd(true,'failed');
-                else if(x==='disconnected')setTimeout(()=>{if(v2C===C&&C.pc.connectionState==='disconnected')v2CallEnd(true,'failed');},6000);};
+            C.pc.onconnectionstatechange=()=>{const x=C.pc.connectionState;
+                if(x==='connected'){clearTimeout(C.reT);v2CallConnected(C);}
+                else if(x==='failed')v2Restart(C);
+                else if(x==='disconnected')setTimeout(()=>{if(v2C===C&&C.pc.connectionState==='disconnected')v2Restart(C);},4000);};
+            C.pc.addEventListener('icecandidate',e=>{if(e.candidate&&/ typ relay/.test(e.candidate.candidate))C.relay=true;});
             v2C=C;return C;
         }
+        // Перепідключення (ICE restart): при зміні мережі чи збої пробуємо відновити дзвінок замість скидання
+        async function v2Restart(C){if(v2C!==C||!C.pc)return;
+            if((C.restarts||0)>=3){v2CallEnd(true,C.relay?'failed':'nonet');return;}
+            C.restarts=(C.restarts||0)+1;const st=document.querySelector('#call-ui .cu-st');if(st&&!C.connected)st.textContent='Підключення…';else if(st)st.textContent='Перепідключення…';
+            if(C.role==='caller'&&C.pc.remoteDescription){try{const o=await C.pc.createOffer({iceRestart:true});await C.pc.setLocalDescription(o);
+                await set(ref(db,`calls/${C.id}/re`),{n:C.restarts,type:o.type,sdp:o.sdp});}catch(e){console.warn('iceRestart',e);}}
+            clearTimeout(C.reT);C.reT=setTimeout(()=>{if(v2C===C&&C.pc&&C.pc.connectionState!=='connected')v2Restart(C);},12000);}
+        function v2ReWire(C){
+            if(C.role==='caller')C.subs.push(v2On(ref(db,`calls/${C.id}/reAns`),sn=>{const a=sn.val();if(a&&a.n===C.restarts&&C.pc&&C.pc.signalingState==='have-local-offer')C.pc.setRemoteDescription({type:a.type,sdp:a.sdp}).catch(e=>console.warn('reAns',e));}));
+            else C.subs.push(v2On(ref(db,`calls/${C.id}/re`),async sn=>{const o=sn.val();if(!o||!C.pc||o.n<=(C.reN||0))return;C.reN=o.n;
+                try{await C.pc.setRemoteDescription({type:o.type,sdp:o.sdp});const a=await C.pc.createAnswer();await C.pc.setLocalDescription(a);
+                    await set(ref(db,`calls/${C.id}/reAns`),{n:o.n,type:a.type,sdp:a.sdp});}catch(e){console.warn('re',e);}}));}
         let v2Starting=false;
         async function v2CallStart(video){
             if(v2C||v2Starting||!currentChatOtherId||currentChatIsGroup)return;v2Starting=true;try{
@@ -6761,7 +6777,7 @@ const tileRefreshing = new Set();
                 await set(ref(db,`callInvites/${to}`),{id,from:myId,name:(myProfile&&myProfile.name)||myName,photo:(myProfile&&myProfile.photos&&myProfile.photos[0])||'',video,ts:Date.now()});
             }catch(e){v2CallEnd(false,'failed');return;}
             C.subs.push(v2On(ref(db,`${base}/answer`),sn=>{const a=sn.val();if(a&&!C.pc.remoteDescription)C.pc.setRemoteDescription(a).then(()=>v2Flush(C)).catch(()=>{});}));
-            C.subs.push(v2OnChild(ref(db,`${base}/ice/callee`),sn=>v2Cand(C,sn.val())));
+            C.subs.push(v2OnChild(ref(db,`${base}/ice/callee`),sn=>v2Cand(C,sn.val())));v2ReWire(C);
             C.subs.push(v2On(ref(db,`${base}/ended`),sn=>{if(sn.val())v2CallEnd(false,sn.val());}));
             C.timeout=setTimeout(()=>{if(!C.connected)v2CallEnd(true,'missed');},45000);
             }finally{v2Starting=false;}
@@ -6781,20 +6797,20 @@ const tileRefreshing = new Set();
             try{await C.pc.setRemoteDescription(d.offer);v2Flush(C);const a=await C.pc.createAnswer();await C.pc.setLocalDescription(a);
                 await set(ref(db,`calls/${C.id}/answer`),{type:a.type,sdp:a.sdp});}catch(e){v2CallEnd(true,'failed');return;}
             remove(ref(db,`callInvites/${myId}`)).catch(()=>{});
-            C.subs.push(v2OnChild(ref(db,`calls/${C.id}/ice/caller`),sn=>v2Cand(C,sn.val())));
+            C.subs.push(v2OnChild(ref(db,`calls/${C.id}/ice/caller`),sn=>v2Cand(C,sn.val())));v2ReWire(C);
         }
         function v2CallEnd(notify,reason){
-            const C=v2C;if(!C)return;v2C=null;v2Ring(false);clearTimeout(C.timeout);clearInterval(C.timer);
+            const C=v2C;if(!C)return;v2C=null;v2Ring(false);clearTimeout(C.timeout);clearTimeout(C.reT);clearInterval(C.timer);
             (C.subs||[]).forEach(f=>{try{f();}catch(_){}});try{C.pc&&C.pc.close();}catch(_){}
             C.local&&C.local.getTracks().forEach(t=>t.stop());
             if(notify)set(ref(db,`calls/${C.id}/ended`),reason||'ended').catch(()=>{});
             remove(ref(db,`callInvites/${C.role==='callee'?myId:C.peer}`)).catch(()=>{});
             if(C.role==='caller'){push(ref(db,C.convPath),{type:'call',video:C.video,dur:C.t0?Math.round((Date.now()-C.t0)/1000):0,missed:!C.t0,senderId:myId,senderName:myName,timestamp:Date.now()}).catch(()=>{});
                 setTimeout(()=>remove(ref(db,`calls/${C.id}`)).catch(()=>{}),5000);}
-            const M={missed:'Без відповіді',declined:'Відхилено',busy:'Зайнято',failed:'Зʼєднання втрачено'},e=v2CallEl();
+            const M={missed:'Без відповіді',declined:'Відхилено',busy:'Зайнято',failed:'Зʼєднання втрачено',nonet:'Мережа не пропускає дзвінок. Спробуйте через Wi‑Fi'},e=v2CallEl();
             e.classList.remove('incoming');e.querySelector('.cu-st').textContent=M[reason]||'Завершено';
             const r=document.getElementById('call-remote');if(r)r.srcObject=null;const au=document.getElementById('call-audio');if(au)au.srcObject=null;v2NeedTap=false;
-            setTimeout(()=>{if(!v2C)e.classList.remove('show');},1400);
+            setTimeout(()=>{if(!v2C)e.classList.remove('show');},reason==='nonet'?3500:1400);
         }
         function v2CallAct(a){
             const C=v2C;if(!C)return;
