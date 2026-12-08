@@ -1636,6 +1636,18 @@
         }
         .settings-sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: rgba(120,120,128,0.35); margin: 6px auto 16px; }
         .settings-sheet h3 { margin: 0 0 18px; font-size: 20px; font-weight: 700; text-align: center; }
+        /* Налаштування: майже на весь екран, рамка із заокругленнями і знизу, і зверху; закривається свайпом вниз чи вгору */
+        #settings-modal { align-items: flex-end; padding: calc(18px + env(safe-area-inset-top, 0px)) 8px calc(12px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+        #settings-modal .settings-sheet {
+            display: flex; flex-direction: column; overflow: hidden; max-width: 520px;
+            height: 100%; max-height: none; padding: 10px 16px 14px;
+            border: 1px solid var(--sh-line, rgba(255,255,255,.2)); border-radius: 28px;
+            animation: igpsUp .3s cubic-bezier(.2,.8,.2,1);
+        }
+        .settings-head { flex: none; touch-action: none; }
+        .settings-head h3 { margin-bottom: 12px; }
+        .settings-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+        #settings-modal .add-friend-close-btn { flex: none; margin-top: 10px; }
         .settings-section { margin-bottom: 22px; }
         .settings-section:last-of-type { margin-bottom: 6px; }
         .settings-section-title { margin: 0 0 6px; padding: 0 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary, #8e8e93); text-align: left; }
@@ -2095,6 +2107,10 @@
         .igps-btn { flex: none; border: 0; border-radius: 10px; padding: 8px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--accent-main, #5cb3da); color: #fff; }
         .igps-btn.on { background: rgba(128,128,128,.22); color: var(--text-color); }
         .igps-btn:disabled { opacity: .6; }
+        .igps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+        .igps-cell { position: relative; aspect-ratio: 1 / 1; background: #888 center/cover no-repeat; cursor: pointer; overflow: hidden; }
+        .igps-cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .igps-cell-play { position: absolute; top: 6px; right: 6px; color: #fff; font-size: 11px; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
         .igps-empty { text-align: center; color: var(--text-secondary); padding: 40px 0; font-size: 14px; }
         .ig-meta-line { font-size: 11.5px; color: var(--text-secondary); margin: 0; text-align: center; }
         .ig-meta-line span { font-weight: 700; color: var(--text-color); }
@@ -2669,8 +2685,11 @@
     <!-- ---- Модалка "Налаштування" (шестерня на сторінці профілю) — стиль iOS ---- -->
     <div id="settings-modal">
         <div class="settings-sheet">
-            <div class="settings-sheet-handle"></div>
-            <h3>Налаштування</h3>
+            <div class="settings-head">
+                <div class="settings-sheet-handle"></div>
+                <h3>Налаштування</h3>
+            </div>
+            <div class="settings-scroll">
 
             <div class="settings-section">
                 <div class="settings-section-title">Для закладів</div>
@@ -2822,7 +2841,7 @@
                     </button>
                 </div>
             </div>
-
+            </div>
             <button class="add-friend-close-btn" id="settings-close-btn">Закрити</button>
         </div>
     </div>
@@ -3616,6 +3635,25 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
         }
         function saveSaved() { localStorage.setItem('my_saved', JSON.stringify([...mySaved])); }
         let mySaved = loadSaved();
+
+        // ---- Лайк і «зберегти» стосуються самого КОНТЕНТУ (фото/відео/сторі), а не людини чи закладу ----
+        // Запис: «власник|посилання» → { o: власник, u: посилання, t: photo|video, ts }. Зберігається на пристрої.
+        function loadMediaSet(key) {
+            try { const o = JSON.parse(localStorage.getItem(key) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }
+            catch (e) { return {}; }
+        }
+        let myLikedMedia = loadMediaSet('my_liked_media');
+        let mySavedMedia = loadMediaSet('my_saved_media');
+        function mediaKeyOf(ownerId, url) { return ownerId + '|' + url; }
+        function isMediaLiked(ownerId, url) { return !!myLikedMedia[mediaKeyOf(ownerId, url)]; }
+        function isMediaSaved(ownerId, url) { return !!mySavedMedia[mediaKeyOf(ownerId, url)]; }
+        function toggleMedia(kind, ownerId, item) {
+            const store = kind === 'like' ? myLikedMedia : mySavedMedia;
+            const k = mediaKeyOf(ownerId, item.url);
+            if (store[k]) delete store[k]; else store[k] = { o: ownerId, u: item.url, t: item.type === 'video' ? 'video' : 'photo', ts: Date.now() };
+            try { localStorage.setItem(kind === 'like' ? 'my_liked_media' : 'my_saved_media', JSON.stringify(store)); } catch (e) {}
+            return !!store[k];
+        }
 
         const map = L.map('map', { 
             zoomControl: false,
@@ -8514,9 +8552,7 @@ const tileRefreshing = new Set();
             const canLike = hasEntry && storyViewerEntry.id !== myId;
             const isOwnEditable = hasEntry && storyViewerEntry.id === myId && (storyViewerSourceType === 'story' || storyViewerSourceType === 'photo');
             likeBtn.style.display = canLike ? 'flex' : 'none';
-            likeBtn.classList.toggle('liked', canLike && myFavorites.has(storyViewerEntry.id));
             saveBtn.style.display = canLike ? 'flex' : 'none';
-            saveBtn.classList.toggle('saved', canLike && mySaved.has(storyViewerEntry.id));
             const canLocate = !!(storyViewerEntry && storyViewerEntry.coords);
             locBtn.style.display = canLocate ? 'flex' : 'none';
             msgBtn.style.display = canLike ? 'flex' : 'none';
@@ -8652,6 +8688,7 @@ const tileRefreshing = new Set();
             const media = document.getElementById('story-viewer-media'); media.innerHTML = '';
             const s = storyViewerList[idx];
             try { svBindComments(); } catch (_) {}
+            try { svSyncLikeSave(); } catch (_) {}
             const sMeta = storyForUrl(s.url);
             svSetPosterBg(media, s);
             document.getElementById('sv-text-overlay').textContent = (sMeta && sMeta.text) || '';
@@ -8763,24 +8800,21 @@ const tileRefreshing = new Set();
         document.getElementById('story-nav-next').addEventListener('click', () => storyAdvance(1));
         document.getElementById('story-viewer-like-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            if (!storyViewerEntry) return;
-            const nowFav = !myFavorites.has(storyViewerEntry.id);
-            if (nowFav) myFavorites.add(storyViewerEntry.id); else myFavorites.delete(storyViewerEntry.id);
-            saveFavorites();
-            storyViewerEntry.isFav = nowFav;
+            const cur = storyViewerList[storyViewerIdx];
+            if (!storyViewerEntry || !storyViewerEntry.id || !cur) return;
+            const now = toggleMedia('like', storyViewerEntry.id, cur);
             const btn = e.currentTarget;
-            btn.classList.toggle('liked', nowFav);
+            btn.classList.toggle('liked', now);
             btn.classList.add('pulse');
             setTimeout(() => btn.classList.remove('pulse'), 180);
         });
         document.getElementById('story-viewer-save-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            if (!storyViewerEntry) return;
-            const nowSaved = !mySaved.has(storyViewerEntry.id);
-            if (nowSaved) mySaved.add(storyViewerEntry.id); else mySaved.delete(storyViewerEntry.id);
-            saveSaved();
+            const cur = storyViewerList[storyViewerIdx];
+            if (!storyViewerEntry || !storyViewerEntry.id || !cur) return;
+            const now = toggleMedia('save', storyViewerEntry.id, cur);
             const btn = e.currentTarget;
-            btn.classList.toggle('saved', nowSaved);
+            btn.classList.toggle('saved', now);
             btn.classList.add('pulse');
             setTimeout(() => btn.classList.remove('pulse'), 180);
         });
@@ -8879,6 +8913,12 @@ const tileRefreshing = new Set();
             const cur = storyViewerList && storyViewerList[storyViewerIdx];
             if (!storyViewerEntry || !storyViewerEntry.id || !cur) return null;
             return `comments/${svSafeKey(storyViewerEntry.id)}/${svMediaKey(cur.url)}`;
+        }
+        function svSyncLikeSave() {
+            const cur = storyViewerList && storyViewerList[storyViewerIdx];
+            const ok = !!(storyViewerEntry && storyViewerEntry.id && cur);
+            document.getElementById('story-viewer-like-btn').classList.toggle('liked', ok && isMediaLiked(storyViewerEntry.id, cur.url));
+            document.getElementById('story-viewer-save-btn').classList.toggle('saved', ok && isMediaSaved(storyViewerEntry.id, cur.url));
         }
         function svSetCmtBadge(n) { const el = document.querySelector('#story-viewer-comment-btn .sv-cmt-count'); if (el) el.textContent = n > 0 ? (n > 99 ? '99+' : String(n)) : ''; }
         function svUnbindComments() { if (svCmtUnsub) { try { svCmtUnsub(); } catch (_) {} svCmtUnsub = null; } svSetCmtBadge(0); }
@@ -9051,8 +9091,8 @@ const tileRefreshing = new Set();
                     const canLike = c.id !== myId;
                     const btn = (label) => pill.querySelector('[aria-label="' + label + '"]');
                     const show = (label, on) => { const b = btn(label); if (b) b.style.display = on ? 'flex' : 'none'; return b; };
-                    const likeB = show('Додати в улюблене', canLike); if (likeB) likeB.classList.toggle('liked', canLike && myFavorites.has(c.id));
-                    const saveB = show('Зберегти', canLike); if (saveB) saveB.classList.toggle('saved', canLike && mySaved.has(c.id));
+                    const likeB = show('Додати в улюблене', canLike); if (likeB) likeB.classList.toggle('liked', canLike && isMediaLiked(c.id, first.url));
+                    const saveB = show('Зберегти', canLike); if (saveB) saveB.classList.toggle('saved', canLike && isMediaSaved(c.id, first.url));
                     show('Показати на карті', !!c.coords);
                     show('Написати', false); show('Зберегти на пристрій', false);
                     show('Коментарі', !!c.id);
@@ -10995,7 +11035,7 @@ const tileRefreshing = new Set();
         }
         document.getElementById('ig-meta-people').addEventListener('click', e => { const t = e.target.closest('[data-ig-list]'); if (t) openIgPeopleList(t.dataset.igList); });
 
-        // ---- Власна сторінка: списки «Улюблені» (♥) і «Збережене» (закладка) ----
+        // ---- Власна сторінка: «Улюблені» (♥) і «Збережене» (закладка) — сітка фото/відео, які ти лайкнув чи зберіг ----
         function openIgSavedSheet(startTab) {
             let tab = startTab === 'saved' ? 'saved' : 'fav';
             const old = document.getElementById('ig-saved-sheet'); if (old) old.remove();
@@ -11010,48 +11050,43 @@ const tileRefreshing = new Set();
                 tb[k] = { el: b, label }; tabs.appendChild(b);
             });
             head.append(grab, tabs);
-            const listEl = document.createElement('div'); listEl.className = 'igps-list';
+            const listEl = document.createElement('div'); listEl.className = 'igps-list'; listEl.style.padding = '2px 0 calc(16px + env(safe-area-inset-bottom, 0px))';
             sheet.append(head, listEl); ov.appendChild(sheet);
-            const setOf = k => k === 'fav' ? myFavorites : mySaved;
-            const find = id => people.find(x => x.id === id) || places.find(x => x.id === id) || null;
+            const storeOf = k => k === 'fav' ? myLikedMedia : mySavedMedia;
+            const entries = k => Object.values(storeOf(k)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            const findOwner = id => people.find(x => x.id === id) || places.find(x => x.id === id) || (id === myId ? getMyProfileItem() : null);
             const close = () => { ov.classList.add('closing'); setTimeout(() => ov.remove(), 220); };
             function render() {
                 ['fav', 'saved'].forEach(k => {
-                    const n = [...setOf(k)].filter(id => find(id)).length;
+                    const n = entries(k).length;
                     tb[k].el.textContent = tb[k].label + (n ? ' ' + n : '');
                     tb[k].el.classList.toggle('active', k === tab);
                 });
                 listEl.innerHTML = '';
-                const items = [...setOf(tab)].map(find).filter(Boolean);
+                const items = entries(tab);
                 if (!items.length) {
                     const e = document.createElement('div'); e.className = 'igps-empty';
-                    e.textContent = tab === 'fav' ? 'Тут зʼявляться люди й заклади, яким ви поставили ♥' : 'Тут зʼявляться збережені люди й заклади';
+                    e.textContent = tab === 'fav' ? 'Тут зʼявляться фото й відео, які ви вподобали' : 'Тут зʼявляться фото й відео, які ви зберегли';
                     listEl.appendChild(e); return;
                 }
+                const grid = document.createElement('div'); grid.className = 'igps-grid';
                 items.forEach(it => {
-                    const row = document.createElement('div'); row.className = 'igps-row';
-                    const av = document.createElement('div'); av.className = 'igps-av';
-                    av.style.backgroundImage = 'url("' + ((it.photos && it.photos[0] && !isHeroVideoUrl(it.photos[0]) && it.photos[0]) || DEFAULT_AVATAR) + '")';
-                    const info = document.createElement('div'); info.className = 'igps-info';
-                    const nm = document.createElement('div'); nm.className = 'igps-name'; nm.textContent = it.name || 'Без назви';
-                    const sb = document.createElement('div'); sb.className = 'igps-sub'; sb.textContent = it.type === 'place' ? (it.status || 'Заклад') : slugHandle(it.name);
-                    info.append(nm, sb);
-                    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'igps-btn icon';
-                    rm.setAttribute('aria-label', 'Прибрати');
-                    rm.innerHTML = tab === 'fav'
-                        ? '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>'
-                        : '<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>';
-                    rm.onclick = (ev) => {
-                        ev.stopPropagation();
-                        setOf(tab).delete(it.id);
-                        if (tab === 'fav') { saveFavorites(); it.isFav = false; } else saveSaved();
-                        try { renderHomeGrid((document.getElementById('people-search-input') || {}).value || ''); } catch (_) {}
-                        render();
+                    const cell = document.createElement('div'); cell.className = 'igps-cell';
+                    const mi = { type: it.t, url: it.u };
+                    const poster = (svPosterUrls(mi) || [])[0];
+                    if (poster) cell.style.backgroundImage = 'url("' + poster + '")';
+                    else if (it.t === 'video') {
+                        const v = document.createElement('video'); v.src = it.u + '#t=0.1'; v.muted = true; v.preload = 'metadata'; v.playsInline = true; cell.appendChild(v);
+                    }
+                    if (it.t === 'video') { const pl = document.createElement('span'); pl.className = 'igps-cell-play'; pl.textContent = '▶'; cell.appendChild(pl); }
+                    cell.onclick = () => {
+                        const owner = findOwner(it.o) || { id: it.o, name: 'Користувач' };
+                        close();
+                        openStoryViewer([{ type: it.t, url: it.u, ts: it.ts || Date.now() }], 0, owner.name || '', { showTime: false, autoAdvance: false }, owner, 'photo');
                     };
-                    row.append(av, info, rm);
-                    row.onclick = () => { close(); openIgProfile(it, it.id === myId); };
-                    listEl.appendChild(row);
+                    grid.appendChild(cell);
                 });
+                listEl.appendChild(grid);
             }
             ov.addEventListener('click', e => { if (e.target === ov) close(); });
             let y0 = null, dy = 0;
@@ -11325,7 +11360,10 @@ const tileRefreshing = new Set();
         function openSettingsModal() {
             const toggle = document.getElementById('settings-theme-toggle');
             toggle.classList.toggle('on', document.body.classList.contains('dark-theme'));
-            document.getElementById('settings-modal').style.display = 'flex';
+            const stSc = document.querySelector('#settings-modal .settings-scroll'); if (stSc) stSc.scrollTop = 0;
+            const stSh = document.querySelector('#settings-modal .settings-sheet');
+            if (stSh) { stSh.style.transition = ''; stSh.style.transform = ''; }
+            const stM = document.getElementById('settings-modal'); stM.style.opacity = ''; stM.style.display = 'flex';
         }
         // ==================== Адмін і заклади ====================
         // Адмін визначається існуючим ADMIN_DEV_ID (вище в коді): поки він не прописаний — ніхто не адмін.
@@ -11544,11 +11582,46 @@ const tileRefreshing = new Set();
             });
         })();
 
-        function closeSettingsModal() {
-            document.getElementById('settings-modal').style.display = 'none';
+        // Закриття з анімацією: dir === -1 — шторка їде вгору (свайп вгору), інакше вниз.
+        function closeSettingsModal(dir) {
+            const m = document.getElementById('settings-modal');
+            if (!m || m.style.display !== 'flex') return;
+            const sh = m.querySelector('.settings-sheet');
+            sh.style.transition = 'transform .22s ease'; m.style.transition = 'opacity .22s ease';
+            sh.style.transform = 'translateY(' + (dir === -1 ? '-' : '') + '110%)'; m.style.opacity = '0';
+            setTimeout(() => { m.style.display = 'none'; sh.style.transition = ''; sh.style.transform = ''; m.style.transition = ''; m.style.opacity = ''; }, 230);
         }
+        (function () {
+            const m = document.getElementById('settings-modal'), sh = m.querySelector('.settings-sheet'), sc = m.querySelector('.settings-scroll');
+            let y0 = null, dy = 0, fromHead = false, atTop = false, atBottom = false, dragging = false;
+            sh.addEventListener('touchstart', e => {
+                if (e.touches.length !== 1) { y0 = null; return; }
+                y0 = e.touches[0].clientY; dy = 0; dragging = false;
+                fromHead = !!e.target.closest('.settings-head');
+                atTop = sc.scrollTop <= 0; atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+            }, { passive: true });
+            sh.addEventListener('touchmove', e => {
+                if (y0 == null) return;
+                dy = e.touches[0].clientY - y0;
+                const can = fromHead || (dy > 0 && atTop && sc.scrollTop <= 0) || (dy < 0 && atBottom && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1);
+                if (can && Math.abs(dy) > 6) {
+                    if (!dragging) { dragging = true; sh.style.transition = 'none'; }
+                    sh.style.transform = 'translateY(' + dy + 'px)';
+                    if (e.cancelable) e.preventDefault();
+                } else if (dragging) { sh.style.transform = 'translateY(' + dy + 'px)'; }
+            }, { passive: false });
+            const end = () => {
+                if (y0 == null) return; y0 = null;
+                if (!dragging) return; dragging = false;
+                const thr = fromHead ? 80 : 110;
+                if (Math.abs(dy) > thr) closeSettingsModal(dy < 0 ? -1 : 1);
+                else { sh.style.transition = 'transform .2s ease'; sh.style.transform = ''; setTimeout(() => { sh.style.transition = ''; }, 210); }
+            };
+            sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+            m.addEventListener('click', e => { if (e.target === m) closeSettingsModal(1); });
+        })();
         document.getElementById('ig-settings-btn').addEventListener('click', openSettingsModal);
-        document.getElementById('settings-close-btn').addEventListener('click', closeSettingsModal);
+        document.getElementById('settings-close-btn').addEventListener('click', () => closeSettingsModal(1));
         document.getElementById('settings-theme-toggle').addEventListener('click', () => {
             document.getElementById('theme-toggle').click();
             document.getElementById('settings-theme-toggle').classList.toggle('on', document.body.classList.contains('dark-theme'));
