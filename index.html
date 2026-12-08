@@ -655,6 +655,19 @@
         .story-viewer-pill-actions > .story-viewer-action-btn { width: 42px; height: 42px; background: rgba(28,28,30,0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
         #story-viewer-menu-btn { display: none !important; }
         #story-viewer-more-btn svg { stroke: #ff453a; }
+        /* Перегляд фото/відео з особистої сторінки: замість колонки кнопок справа — «···» внизу зліва, у ньому всі дії */
+        #story-viewer-dots-btn { display: none; position: absolute; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 42px; height: 42px; padding: 0; border-radius: 50%; align-items: center; justify-content: center; cursor: pointer; background: rgba(28,28,30,0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); -webkit-tap-highlight-color: transparent; }
+        #story-viewer-dots-btn svg { width: 24px; height: 24px; fill: #fff; stroke: none; }
+        #story-viewer-dots-btn:active { transform: scale(0.92); }
+        #story-viewer.sv-dots-mode #story-viewer-dots-btn { display: flex; }
+        #story-viewer.sv-dots-mode #story-viewer-pill, #story-viewer.sv-dots-mode #story-viewer-map-btn { display: none !important; }
+        /* Коли знизу зліва вже є аватарка людини (Головна, карта) — «···» стає одразу праворуч від неї */
+        #story-viewer.sv-dots-offset #story-viewer-dots-btn { left: 66px; }
+        #story-viewer.sv-dots-offset #story-viewer-caption { padding-left: 120px; }
+        .sv-ghost-dots { position: absolute; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(28,28,30,0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.3); box-sizing: border-box; }
+        .sv-ghost-dots.offset { left: 66px; }
+        .sv-ghost-dots svg { width: 24px; height: 24px; fill: #fff; }
+        #story-viewer.sv-swiping #story-viewer-dots-btn, #story-viewer.sv-pending #story-viewer-dots-btn { opacity: 0; pointer-events: none; }
         #story-viewer-caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 19; display: block; box-sizing: border-box; padding: 70px 70px calc(18px + env(safe-area-inset-bottom, 0px)) 68px; background: linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0)); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.35; text-shadow: 0 1px 4px rgba(0,0,0,0.6); pointer-events: none; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
         /* Під час свайпу сторі текст, кнопки й аватарка плавно зникають — лишається тільки саме фото/відео */
         /* Поки фото й аватарка вантажаться — усе приховано, а потім з'являється ОДНИМ кадром (без поступового підтягування) */
@@ -2023,6 +2036,35 @@
         .ig-body { padding: 0 0 4px; text-align: left; }
         .ig-bio-handle { color: var(--text-secondary); font-size: 12px; margin: 0; text-align: center; letter-spacing: 0.1px; }
         .ig-bio-text { font-size: 13px; color: var(--text-color); margin: 6px 0 6px; line-height: 1.4; text-align: center; }
+
+        /* ---- Списки «Підписники / Підписки» у стилі Instagram ---- */
+        .ig-stat-link { padding: 6px 4px; -webkit-tap-highlight-color: transparent; }
+        .ig-stat-link:active { opacity: .55; }
+        .igps-overlay { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; animation: igpsFade .2s ease; }
+        .igps-overlay.closing { opacity: 0; transition: opacity .2s ease; }
+        .igps-overlay.closing .igps-sheet { transform: translateY(100%); }
+        @keyframes igpsFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes igpsUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .igps-sheet { width: 100%; max-width: 520px; height: 86vh; height: 86dvh; background: var(--bg-color); color: var(--text-color); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden; animation: igpsUp .28s cubic-bezier(.2,.8,.2,1); transition: transform .22s ease; }
+        .igps-head { flex: none; padding: 8px 16px 0; touch-action: none; }
+        .igps-grab { width: 40px; height: 4px; border-radius: 2px; background: rgba(128,128,128,.45); margin: 0 auto 10px; }
+        .igps-title { text-align: center; font-weight: 700; font-size: 16px; margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .igps-tabs { display: flex; border-bottom: 1px solid rgba(128,128,128,.25); }
+        .igps-tab { flex: 1; padding: 12px 4px; border: 0; background: none; color: var(--text-secondary); font-size: 14px; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+        .igps-tab.active { color: var(--text-color); border-bottom-color: var(--text-color); }
+        .igps-search { flex: none; margin: 12px 16px 6px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; border-radius: 12px; background: rgba(128,128,128,.16); }
+        .igps-search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--text-secondary); stroke-width: 2; stroke-linecap: round; }
+        .igps-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-color); font-size: 16px; }
+        .igps-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+        .igps-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; }
+        .igps-av { width: 52px; height: 52px; border-radius: 50%; flex: none; background: #888 center/cover no-repeat; }
+        .igps-info { flex: 1; min-width: 0; }
+        .igps-name { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .igps-sub { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .igps-btn { flex: none; border: 0; border-radius: 10px; padding: 8px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--accent-main, #5cb3da); color: #fff; }
+        .igps-btn.on { background: rgba(128,128,128,.22); color: var(--text-color); }
+        .igps-btn:disabled { opacity: .6; }
+        .igps-empty { text-align: center; color: var(--text-secondary); padding: 40px 0; font-size: 14px; }
         .ig-meta-line { font-size: 11.5px; color: var(--text-secondary); margin: 0; text-align: center; }
         .ig-meta-line span { font-weight: 700; color: var(--text-color); }
 
@@ -3097,6 +3139,7 @@
     <!-- ---- Повноекранний перегляд сторіс ---- -->
     <div id="story-viewer">
         <div class="story-viewer-media" id="story-viewer-media"></div>
+        <button id="story-viewer-dots-btn" type="button" aria-label="Меню"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
         <div id="story-viewer-profile-btn" role="button" aria-label="Відкрити профіль"></div>
         <button id="story-viewer-map-btn" type="button" aria-label="Показати на карті"><svg viewBox="0 0 24 24"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
         <div class="story-viewer-top">
@@ -7057,7 +7100,7 @@ const tileRefreshing = new Set();
         let myFollowing = new Set(); let myFollowers = new Set();
         function refreshMyIgStats() {
             try {
-                if (igCurrentIsMine) { const f = new Set([...myFriends, ...myFollowers]), g = new Set([...myFriends, ...myFollowing]); setIgStats(f.size, g.size); setIgLists(f, g); }
+                if (igCurrentIsMine) { const f = new Set([...myFriends, ...myFollowers]), g = new Set([...myFriends, ...myFollowing]); f.delete(myId); g.delete(myId); setIgStats(f.size, g.size); setIgLists(f, g); }
             } catch (e) {}
         }
         function refreshHomeAfterRelations() {
@@ -8452,6 +8495,8 @@ const tileRefreshing = new Set();
                 profBtn.style.backgroundImage = `url('${thumbUrl(ph, 100)}')`;
                 profBtn.style.display = 'block';
             } else { profBtn.style.display = 'none'; }
+            svEl.classList.add('sv-dots-mode');
+            svEl.classList.toggle('sv-dots-offset', profBtn.style.display === 'block');
             closeStoryMenu(true);
             const wrap = document.getElementById('story-viewer-bars'); wrap.innerHTML = '';
             storyViewerList.forEach(() => {
@@ -8783,6 +8828,7 @@ const tileRefreshing = new Set();
             menu.style.display = 'flex';
         }
         document.getElementById('story-viewer-menu-btn').addEventListener('click', (e) => { e.stopPropagation(); openStoryMenu(); });
+        document.getElementById('story-viewer-dots-btn').addEventListener('click', (e) => { e.stopPropagation(); openStoryMenu(); });
         document.getElementById('story-viewer-dl-btn').addEventListener('click', (e) => { e.stopPropagation(); const cur = storyViewerList[storyViewerIdx]; if (cur) saveMediaToDevice(cur.url); });
         document.getElementById('story-viewer-share-btn').addEventListener('click', (e) => { e.stopPropagation(); const cur = storyViewerList[storyViewerIdx]; if (cur) shareMediaLink(cur.url); });
 
@@ -8856,7 +8902,7 @@ const tileRefreshing = new Set();
                 const cap = captionFor(c, first.url) || c.about || c.status || '';
                 if (cap) { const capEl = document.createElement('div'); capEl.className = 'sv-ghost-caption'; capEl.innerText = cap; ghost.appendChild(capEl); }
                 const pillSrc = document.getElementById('story-viewer-pill');
-                if (pillSrc) {
+                if (pillSrc && !document.getElementById('story-viewer').classList.contains('sv-dots-mode')) {
                     const pill = pillSrc.cloneNode(true);
                     pill.removeAttribute('id'); pill.style.display = 'flex'; pill.style.opacity = '1';
                     pill.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
@@ -8877,6 +8923,11 @@ const tileRefreshing = new Set();
                 const profEl = document.createElement('div'); profEl.className = 'sv-ghost-prof';
                 profEl.style.backgroundImage = `url('${thumbUrl(ph, 100)}')`;
                 ghost.appendChild(profEl);
+                if (document.getElementById('story-viewer').classList.contains('sv-dots-mode')) {
+                    const dEl = document.createElement('div'); dEl.className = 'sv-ghost-dots offset';
+                    dEl.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>';
+                    ghost.appendChild(dEl);
+                }
                 ghost.style.display = 'block';
                 ghost.style.transition = 'none';
                 ghost.style.transform = wheel(dir === 1 ? -PHI : PHI);
@@ -8897,7 +8948,7 @@ const tileRefreshing = new Set();
             };
             const resetViewerStyles = () => { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.style.borderRadius = ''; el.style.overflow = ''; wheelBackdrop.style.display = 'none'; el.classList.remove('sv-swiping'); hideGhost(); };
             el.addEventListener('touchstart', (e) => {
-                if (closing || e.target.closest('#story-viewer-close') || e.target.closest('#story-viewer-pill') || e.target.closest('#story-viewer-menu')) { active = false; return; }
+                if (closing || e.target.closest('#story-viewer-close') || e.target.closest('#story-viewer-pill') || e.target.closest('#story-viewer-dots-btn') || e.target.closest('#story-viewer-menu')) { active = false; return; }
                 sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; dy = 0; lock = null; active = true;
                 samples = [{ t: Date.now(), v: sy }];
             }, { passive: true });
@@ -10681,21 +10732,122 @@ const tileRefreshing = new Set();
         }
         // Списки для дотику по «підписників» / «підписок»: id людей, а не лише лічильники.
         let igListIds = { followers: [], following: [] };
-        function setIgLists(f, g) { igListIds = { followers: [...f], following: [...g] }; }
+        let igLiveUnsubs = [];
+        function igStopLive() { igLiveUnsubs.forEach(u => { try { u(); } catch (e) {} }); igLiveUnsubs = []; }
+        function setIgLists(f, g) { igListIds = { followers: [...f], following: [...g] }; if (typeof window.__igpsRefresh === 'function') { try { window.__igpsRefresh(); } catch (e) {} } }
+        // Підписатись / відписатись від людини (та сама логіка, що й кнопка на її сторінці).
+        async function igToggleFollowById(id) {
+            if (isFollowingId(id)) {
+                await remove(ref(db, `following/${myId}/${id}`));
+                await remove(ref(db, `followers/${id}/${myId}`));
+                if (myFriends.has(id)) {
+                    await remove(ref(db, `friends/${myId}/${id}`));
+                    await remove(ref(db, `friends/${id}/${myId}`));
+                }
+                return false;
+            }
+            await set(ref(db, `following/${myId}/${id}`), true);
+            await set(ref(db, `followers/${id}/${myId}`), true);
+            return true;
+        }
+        function closeIgPeopleSheet() {
+            const o = document.getElementById('ig-people-sheet'); if (!o) return;
+            window.__igpsRefresh = null;
+            o.classList.add('closing'); setTimeout(() => o.remove(), 220);
+        }
+        // Екран «Підписники / Підписки» у стилі Instagram: вкладки, пошук, рядки з аватаром і кнопкою.
         function openIgPeopleList(kind) {
-            const list = (igListIds[kind] || []).map(id => people.find(x => x.id === id)).filter(Boolean);
-            bizOverlay(c => {
-                c.appendChild(bizEl('h3', 'margin:0 0 10px', kind === 'followers' ? 'Підписники' : 'Підписки'));
-                if (!list.length) c.appendChild(bizEl('p', 'opacity:.6', 'Поки нікого'));
-                list.forEach(pr => {
-                    const r = bizEl('button', 'display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border:0;background:none;color:inherit;text-align:left;font-size:15px');
-                    const av = bizEl('span', 'width:44px;height:44px;border-radius:50%;background:#888 center/cover no-repeat;flex:none');
-                    av.style.backgroundImage = 'url("' + ((pr.photos && pr.photos[0]) || DEFAULT_AVATAR) + '")';
-                    r.appendChild(av); r.appendChild(bizEl('b', null, pr.name || 'Гість'));
-                    r.onclick = () => { const o = document.getElementById('biz-overlay'); if (o) o.remove(); openIgProfile(pr, pr.id === myId); };
-                    c.appendChild(r);
-                });
+            const snap = { followers: [...(igListIds.followers || [])], following: [...(igListIds.following || [])] };
+            const owner = igCurrentItem;
+            let tab = kind === 'following' ? 'following' : 'followers';
+            let query = '';
+            const old = document.getElementById('ig-people-sheet'); if (old) old.remove();
+
+            const ov = document.createElement('div'); ov.id = 'ig-people-sheet'; ov.className = 'igps-overlay';
+            const sheet = document.createElement('div'); sheet.className = 'igps-sheet';
+            const head = document.createElement('div'); head.className = 'igps-head';
+            const grab = document.createElement('div'); grab.className = 'igps-grab';
+            const title = document.createElement('p'); title.className = 'igps-title';
+            title.textContent = (owner && owner.name) || 'Гість';
+            const tabs = document.createElement('div'); tabs.className = 'igps-tabs';
+            const tabBtns = {};
+            [['followers', 'Підписники'], ['following', 'Підписки']].forEach(([k, label]) => {
+                const b = document.createElement('button'); b.className = 'igps-tab'; b.type = 'button';
+                b.onclick = () => { tab = k; render(); };
+                tabBtns[k] = { el: b, label }; tabs.appendChild(b);
             });
+            head.append(grab, title, tabs);
+
+            const search = document.createElement('div'); search.className = 'igps-search';
+            search.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>';
+            const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'Пошук'; inp.autocomplete = 'off';
+            inp.oninput = () => { query = inp.value.trim().toLowerCase(); renderList(); };
+            search.appendChild(inp);
+
+            const listEl = document.createElement('div'); listEl.className = 'igps-list';
+            sheet.append(head, search, listEl); ov.appendChild(sheet);
+
+            function renderList() {
+                listEl.innerHTML = '';
+                const rows = snap[tab].map(id => ({ id, pr: people.find(x => x.id === id) || (id === myId ? { id: myId, name: myName } : null) }))
+                    .filter(r => !query || (((r.pr && r.pr.name) || 'Користувач').toLowerCase().includes(query) || slugHandle((r.pr && r.pr.name) || '').toLowerCase().includes(query)));
+                if (!rows.length) {
+                    const e = document.createElement('div'); e.className = 'igps-empty';
+                    e.textContent = query ? 'Нічого не знайдено' : (tab === 'followers' ? 'Поки немає підписників' : 'Поки немає підписок');
+                    listEl.appendChild(e); return;
+                }
+                rows.forEach(({ id, pr }) => {
+                    const row = document.createElement('div'); row.className = 'igps-row';
+                    const av = document.createElement('div'); av.className = 'igps-av';
+                    av.style.backgroundImage = 'url("' + ((pr && pr.photos && pr.photos[0] && !isHeroVideoUrl(pr.photos[0]) && pr.photos[0]) || DEFAULT_AVATAR) + '")';
+                    const info = document.createElement('div'); info.className = 'igps-info';
+                    const nm = document.createElement('div'); nm.className = 'igps-name'; nm.textContent = (pr && pr.name) || 'Користувач';
+                    const sb = document.createElement('div'); sb.className = 'igps-sub'; sb.textContent = slugHandle((pr && pr.name) || 'user');
+                    info.append(nm, sb); row.append(av, info);
+                    if (id !== myId) {
+                        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'igps-btn';
+                        const paint = () => { const on = isFollowingId(id); btn.classList.toggle('on', on); btn.textContent = on ? 'Ви підписані' : 'Підписатись'; };
+                        paint();
+                        btn.onclick = async (ev) => {
+                            ev.stopPropagation(); btn.disabled = true;
+                            try {
+                                const nowOn = await igToggleFollowById(id);
+                                btn.classList.toggle('on', nowOn); btn.textContent = nowOn ? 'Ви підписані' : 'Підписатись';
+                                if (owner && !igCurrentIsMine && owner.id === id) openIgProfile(owner, false);
+                            } catch (e) { paint(); }
+                            btn.disabled = false;
+                        };
+                        row.appendChild(btn);
+                    }
+                    row.onclick = () => { if (!pr || !pr.id) return; closeIgPeopleSheet(); openIgProfile(pr, pr.id === myId); };
+                    listEl.appendChild(row);
+                });
+            }
+            function render(keepScroll) {
+                Object.keys(tabBtns).forEach(k => {
+                    tabBtns[k].el.textContent = snap[k].length + ' ' + tabBtns[k].label.toLowerCase();
+                    tabBtns[k].el.classList.toggle('active', k === tab);
+                });
+                const st = listEl.scrollTop; renderList(); listEl.scrollTop = keepScroll ? st : 0;
+            }
+            window.__igpsRefresh = () => {
+                if (!document.getElementById('ig-people-sheet')) { window.__igpsRefresh = null; return; }
+                snap.followers = [...(igListIds.followers || [])]; snap.following = [...(igListIds.following || [])];
+                render(true);
+            };
+
+            // Закриття: дотик повз вікно або потягнути шапку вниз.
+            ov.addEventListener('click', e => { if (e.target === ov) closeIgPeopleSheet(); });
+            let y0 = null, dy = 0;
+            head.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; sheet.style.animation = 'none'; sheet.style.transition = 'none'; }, { passive: true });
+            head.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+            head.addEventListener('touchend', () => {
+                if (y0 == null) return; y0 = null; sheet.style.transition = '';
+                if (dy > 110) closeIgPeopleSheet(); else sheet.style.transform = '';
+            });
+
+            document.body.appendChild(ov);
+            render();
         }
         document.getElementById('ig-meta-people').addEventListener('click', e => { const t = e.target.closest('[data-ig-list]'); if (t) openIgPeopleList(t.dataset.igList); });
         function openIgProfile(item, isMine) {
@@ -10742,18 +10894,28 @@ const tileRefreshing = new Set();
             document.getElementById('ig-place-coupon').style.display = isPlace ? '' : 'none';
             // Реальні числа: підписники (хто підписаний на людину) і підписки (на кого підписана вона) —
             // окремі списки; друзі (взаємні) входять в обидва.
-            setIgStats(0, 0); setIgLists([], []);
-            if (isMine) refreshMyIgStats();
+            igStopLive();
+            setIgLists([], []);
+            if (isMine) { setIgStats(0, 0); refreshMyIgStats(); }
             else if (!isPlace) {
+                // Чужий профіль: живі лічильники (оновлюються самі, без повторного відкриття сторінки).
+                setIgStats('–', '–');
                 const idKey = item.id;
-                Promise.all([get(ref(db, `friends/${idKey}`)), get(ref(db, `followers/${idKey}`)), get(ref(db, `following/${idKey}`))]).then(([fr, fo, fg]) => {
+                const data = {};
+                const apply = () => {
                     if (!igCurrentItem || igCurrentItem.id !== idKey) return;
-                    const friends = Object.keys(fr.val() || {});
-                    const followers = new Set([...friends, ...Object.keys(fo.val() || {})]);
-                    const following = new Set([...friends, ...Object.keys(fg.val() || {})]);
+                    if (data.fr === undefined || data.fo === undefined || data.fg === undefined) return;
+                    const friends = Object.keys(data.fr);
+                    const followers = new Set([...friends, ...Object.keys(data.fo)]);
+                    const following = new Set([...friends, ...Object.keys(data.fg)]);
+                    followers.delete(idKey); following.delete(idKey);
                     setIgStats(followers.size, following.size); setIgLists(followers, following);
-                }).catch(() => {});
-            }
+                };
+                const sub = (path, key) => igLiveUnsubs.push(onValue(ref(db, path), s => { data[key] = s.val() || {}; apply(); }, () => {
+                    if (igCurrentItem && igCurrentItem.id === idKey) setIgStats('–', '–');
+                }));
+                sub(`friends/${idKey}`, 'fr'); sub(`followers/${idKey}`, 'fo'); sub(`following/${idKey}`, 'fg');
+            } else { setIgStats(0, 0); }
 
             updateIgWriteBtn();
             updateIgFollowBtn();
