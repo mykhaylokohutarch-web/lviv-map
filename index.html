@@ -673,7 +673,11 @@
         .sv-cmt-count:empty { display: none; }
         .cmt-bar { flex: none; display: flex; gap: 8px; align-items: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(128,128,128,.25); background: var(--bg-color); }
         .cmt-bar input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(128,128,128,.3); background: transparent; color: var(--text-color); font-size: 16px; outline: 0; }
-        .cmt-bar button { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--accent-main, #5cb3da); color: #fff; font-weight: 600; font-size: 14px; }
+        .cmt-bar button { flex: none; height: 40px; padding: 0 4px; border: 0; background: none; color: var(--accent-main, #5cb3da); font-weight: 700; font-size: 14px; }
+        .cmt-like { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; padding: 4px 2px; min-width: 28px; color: var(--text-secondary); font-size: 11px; cursor: pointer; }
+        .cmt-like svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .cmt-like.on { color: #ff3b30; } .cmt-like.on svg { fill: #ff3b30; }
+        .cmt-like span:empty { display: none; }
         .cmt-bar button:disabled { opacity: .5; }
         .cmt-row { display: flex; gap: 12px; padding: 10px 0; align-items: flex-start; }
         .cmt-av { width: 36px; height: 36px; border-radius: 50%; flex: none; background: #888 center/cover no-repeat; }
@@ -8880,7 +8884,7 @@ const tileRefreshing = new Set();
             const mediaOwner = storyViewerEntry.id;
             const old = document.getElementById('sv-comments-sheet'); if (old) old.remove();
             const ov = document.createElement('div'); ov.id = 'sv-comments-sheet'; ov.className = 'igps-overlay';
-            const sheet = document.createElement('div'); sheet.className = 'igps-sheet'; sheet.style.height = '72dvh';
+            const sheet = document.createElement('div'); sheet.className = 'igps-sheet'; sheet.style.height = '56dvh'; sheet.style.minHeight = '360px'; ov.style.background = 'rgba(0,0,0,.12)';
             const head = document.createElement('div'); head.className = 'igps-head';
             const grab = document.createElement('div'); grab.className = 'igps-grab';
             const title = document.createElement('p'); title.className = 'igps-title'; title.textContent = 'Коментарі';
@@ -8889,7 +8893,9 @@ const tileRefreshing = new Set();
             const bar = document.createElement('div'); bar.className = 'cmt-bar';
             const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 500; inp.placeholder = 'Додати коментар…'; inp.autocomplete = 'off'; inp.enterKeyHint = 'send';
             const send = document.createElement('button'); send.type = 'button'; send.textContent = 'Надіслати'; send.disabled = true;
-            bar.append(inp, send);
+            const myAv = document.createElement('div'); myAv.className = 'cmt-av'; myAv.style.width = myAv.style.height = '34px';
+            try { const mp = getMyProfileItem(); myAv.style.backgroundImage = 'url("' + ((mp.photos && mp.photos[0] && !isHeroVideoUrl(mp.photos[0]) && mp.photos[0]) || DEFAULT_AVATAR) + '")'; } catch (_) { myAv.style.backgroundImage = 'url("' + DEFAULT_AVATAR + '")'; }
+            bar.append(myAv, inp, send);
             sheet.append(head, listEl, bar); ov.appendChild(sheet);
 
             function render(val) {
@@ -8914,7 +8920,13 @@ const tileRefreshing = new Set();
                         meta.appendChild(del);
                     }
                     body.appendChild(meta);
-                    row.append(av, body); listEl.appendChild(row);
+                    const likes = c.likes ? Object.keys(c.likes) : [];
+                    const liked = likes.includes(myId);
+                    const lk = document.createElement('button'); lk.type = 'button'; lk.className = 'cmt-like' + (liked ? ' on' : '');
+                    lk.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg><span></span>';
+                    lk.lastChild.textContent = likes.length ? String(likes.length) : '';
+                    lk.onclick = () => { const r = ref(db, path + '/' + c._k + '/likes/' + myId); (liked ? remove(r) : set(r, true)).catch(() => {}); };
+                    row.append(av, body, lk); listEl.appendChild(row);
                 });
                 listEl.scrollTop = listEl.scrollHeight;
             }
