@@ -8494,7 +8494,7 @@ const tileRefreshing = new Set();
                 profBtn.style.display = 'block';
             } else { profBtn.style.display = 'none'; }
             // «···» справа — лише коли власник дивиться фото/відео на СВОЇЙ сторінці; скрізь інде — колонка кнопок збоку, як було
-            svEl.classList.toggle('sv-dots-mode', !!(profAlreadyOpen && igCurrentIsMine && storyViewerEntry && storyViewerEntry.id === myId));
+            svEl.classList.toggle('sv-dots-mode', !!(profAlreadyOpen && igCurrentIsMine));
             svEl.classList.remove('sv-dots-offset');
             closeStoryMenu(true);
             const wrap = document.getElementById('story-viewer-bars'); wrap.innerHTML = '';
