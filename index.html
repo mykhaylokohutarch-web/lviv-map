@@ -2304,6 +2304,115 @@
 /* фото/відео не розтягуються на всю ширину */
 #profile-sidebar.chat-mode #chat-container.in-thread #chat-messages li.msg-media { max-width: 72%; }
 </style>
+
+<style id="chat-photo-plain">
+/* Фото в чаті: звичайна картинка (не кружок), без накладання на сусідні повідомлення */
+#chat-messages li.msg-photo { padding: 0 !important; background: transparent !important; background-image: none !important; box-shadow: none !important; border: none !important; border-radius: 16px !important; overflow: hidden; width: fit-content; max-width: 72%; }
+#chat-messages li.msg-photo > img { display: block; width: auto; height: auto; max-width: min(240px, 100%); max-height: 320px; border-radius: 16px; cursor: zoom-in; background: rgba(128,128,128,.18); -webkit-tap-highlight-color: transparent; }
+#chat-messages li.msg-photo .msg-user-name { padding: 2px 8px 3px; }
+#chat-messages li.msg-photo[data-time]::after { right: 8px; bottom: 8px; }
+#chat-messages li.msg-media[data-grp="mid"], #chat-messages li.msg-media[data-grp="last"], #chat-messages li.msg-media + li[data-grp] { margin-top: 0 !important; }
+#cpl { position: fixed; inset: 0; z-index: 9000; background: #000; touch-action: none; overscroll-behavior: contain; display: flex; align-items: center; justify-content: center; overflow: hidden; opacity: 0; transition: opacity .2s ease; -webkit-user-select: none; user-select: none; }
+#cpl.show { opacity: 1; }
+#cpl img { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: auto; height: auto; transform-origin: 50% 50%; will-change: transform; pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+#cpl-close { position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; }
+</style>
+<script id="chat-photo-viewer">
+/* Повноекранний перегляд фото з чату: цілком у кадрі, масштаб щипком, перетягування, подвійний тап, свайп вниз — закрити */
+function openChatPhoto(url) {
+    if (document.getElementById('cpl')) return;
+    var ov = document.createElement('div'); ov.id = 'cpl'; ov.className = 'no-ptr';
+    var img = document.createElement('img'); img.src = url; img.alt = 'Фото'; img.draggable = false;
+    var cb = document.createElement('button'); cb.id = 'cpl-close'; cb.type = 'button'; cb.setAttribute('aria-label', 'Закрити'); cb.textContent = '✕';
+    ov.appendChild(img); ov.appendChild(cb); document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add('show'); });
+
+    var s = 1, tx = 0, ty = 0, MAX = 6;
+    var mode = null, last = null, startDist = 0, startS = 1, lastTap = 0, tapMoved = false, dragY = 0, tapStart = 0;
+    function vw() { return ov.clientWidth; } function vh() { return ov.clientHeight; }
+    function clamp() {
+        var w = img.offsetWidth * s, h = img.offsetHeight * s;
+        var mx = Math.max(0, (w - vw()) / 2), my = Math.max(0, (h - vh()) / 2);
+        tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+    }
+    function apply(extraY) {
+        img.style.transform = 'translate3d(' + tx + 'px,' + (ty + (extraY || 0)) + 'px,0) scale(' + s + ')';
+    }
+    function zoomAt(px, py, ns) {
+        ns = Math.min(MAX, Math.max(1, ns));
+        var cx = px - vw() / 2, cy = py - vh() / 2, k = ns / s;
+        tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns;
+        if (s <= 1.001) { s = 1; tx = 0; ty = 0; }
+        clamp(); apply();
+    }
+    function close() {
+        ov.classList.remove('show');
+        document.removeEventListener('keydown', onKey);
+        setTimeout(function () { ov.remove(); }, 200);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    cb.addEventListener('click', function (e) { e.stopPropagation(); close(); });
+    cb.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    cb.addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: true });
+
+    function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.hypot(dx, dy); }
+    function mid(t) { return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 }; }
+
+    ov.addEventListener('touchstart', function (e) {
+        e.stopPropagation();
+        if (e.target === cb) return;
+        if (e.touches.length === 2) {
+            mode = 'pinch'; startDist = dist(e.touches); startS = s; last = mid(e.touches); tapMoved = true;
+        } else if (e.touches.length === 1) {
+            mode = 'pan'; last = { x: e.touches[0].clientX, y: e.touches[0].clientY }; tapMoved = false; dragY = 0; tapStart = Date.now();
+        }
+    }, { passive: true });
+
+    ov.addEventListener('touchmove', function (e) {
+        e.stopPropagation(); e.preventDefault();
+        if (mode === 'pinch' && e.touches.length === 2) {
+            var m = mid(e.touches), ns = Math.min(MAX, Math.max(1, startS * dist(e.touches) / startDist));
+            tx += m.x - last.x; ty += m.y - last.y; last = m;
+            zoomAt(m.x, m.y, ns);
+        } else if (mode === 'pan' && e.touches.length === 1) {
+            var x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - last.x, dy = y - last.y;
+            if (Math.abs(dx) + Math.abs(dy) > 3) tapMoved = true;
+            last = { x: x, y: y };
+            if (s > 1) { tx += dx; ty += dy; clamp(); apply(); }
+            else { dragY += dy; apply(dragY); ov.style.background = 'rgba(0,0,0,' + Math.max(0.25, 1 - Math.abs(dragY) / 400) + ')'; }
+        }
+    }, { passive: false });
+
+    ov.addEventListener('touchend', function (e) {
+        e.stopPropagation();
+        if (e.touches.length === 1 && mode === 'pinch') { mode = 'pan'; last = { x: e.touches[0].clientX, y: e.touches[0].clientY }; return; }
+        if (e.touches.length > 0) return;
+        if (mode === 'pan' && s === 1 && Math.abs(dragY) > 110) { close(); mode = null; return; }
+        if (mode === 'pan' && s === 1 && dragY) { dragY = 0; ov.style.background = ''; img.style.transition = 'transform .2s ease'; apply(); setTimeout(function () { img.style.transition = ''; }, 220); }
+        if (mode === 'pan' && !tapMoved && Date.now() - tapStart < 300 && e.target !== cb) {
+            var now = Date.now(), t = e.changedTouches[0];
+            if (now - lastTap < 300) { lastTap = 0; img.style.transition = 'transform .22s ease'; zoomAt(t.clientX, t.clientY, s > 1 ? 1 : 2.5); setTimeout(function () { img.style.transition = ''; }, 240); }
+            else lastTap = now;
+        }
+        mode = null;
+    }, { passive: true });
+    ov.addEventListener('touchcancel', function () { mode = null; }, { passive: true });
+
+    /* комп'ютер: колесо — масштаб, перетягування мишею, подвійний клік */
+    ov.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.clientX, e.clientY, s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
+    var md = null;
+    ov.addEventListener('mousedown', function (e) { if (e.target === cb) return; md = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('mousemove', function mm(e) { if (!document.getElementById('cpl')) { window.removeEventListener('mousemove', mm); return; } if (!md || s <= 1) return; tx += e.clientX - md.x; ty += e.clientY - md.y; md = { x: e.clientX, y: e.clientY }; clamp(); apply(); });
+    window.addEventListener('mouseup', function () { md = null; });
+    ov.addEventListener('dblclick', function (e) { if (e.target === cb) return; img.style.transition = 'transform .22s ease'; zoomAt(e.clientX, e.clientY, s > 1 ? 1 : 2.5); setTimeout(function () { img.style.transition = ''; }, 240); });
+}
+</script>
+<style id="route-zoom-sync">
+/* Лінія маршруту не обрізається по краях власного SVG-шару, тож під час масштабування (щипок, колесо, анімація) вона лишається повною
+   і плавно масштабується разом з картою; після завершення Leaflet перемальовує її в чіткому розмірі */
+.leaflet-overlay-pane > svg { overflow: visible !important; }
+</style>
 </head>
 <body class="dark-theme">
 
@@ -4664,6 +4773,7 @@ const tileRefreshing = new Set();
         let routeSelecting = false;
         let routeSelectFromId = null;
         let routeLine = null;
+        let lastRouteTarget = null; // куди прокладено останній маршрут — щоб перебудувати його після зміни моєї позиції
         // Стан навігації (оголошуємо тут, щоб був доступний з clearRouteLine / обробників кліків)
         let navLast = null, navActive = false, navSim = false, navArrived = false, navData = null;
         let navWatchId = null, navSimTimer = null, navPuck = null, navWakeLock = null;
@@ -4865,13 +4975,14 @@ const tileRefreshing = new Set();
                 if (navigator.vibrate) navigator.vibrate([15, 60, 15]);
                 return;
             }
+            lastRouteTarget = { to: toCoords.slice(), toId: toId };
             addRoutePing(toCoords);
             setRouteDim(true, [fromId, toId].filter(Boolean));
             showRouteInfo('Прокладаю маршрут…');
             // Одразу показуємо пунктир «по прямій» і наближаємо карту — не чекаємо відповіді сервера.
             const reqId = ++footRouteReqId;
             if (routeLine) map.removeLayer(routeLine);
-            routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.55, dashArray: '6 8', renderer: routeRenderer, interactive: false }).addTo(map);
+            routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.55, dashArray: '6 8', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
             map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
             try {
                 const route = await fetchFootRoute(fromCoords, toCoords);
@@ -4879,7 +4990,7 @@ const tileRefreshing = new Set();
                 const data = { routes: [route] };
                 const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
                 if (routeLine) map.removeLayer(routeLine);
-                routeLine = L.polyline(coords, { color: '#ff2d78', weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round', renderer: routeRenderer, interactive: false }).addTo(map);
+                routeLine = L.polyline(coords, { color: '#ff2d78', weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
                 map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
                 const km = (data.routes[0].distance / 1000).toFixed(1);
                 const mins = Math.max(1, Math.round(data.routes[0].duration / 60));
@@ -4891,7 +5002,7 @@ const tileRefreshing = new Set();
             } catch (err) {
                 if (reqId !== footRouteReqId) return;
                 if (routeLine) map.removeLayer(routeLine);
-                routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.85, dashArray: '6 8', renderer: routeRenderer, interactive: false }).addTo(map);
+                routeLine = L.polyline([fromCoords, toCoords], { color: '#ff2d78', weight: 4, opacity: 0.85, dashArray: '6 8', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
                 map.fitBounds(routeLine.getBounds(), { padding: [70, 90] });
                 showRouteInfo('Маршрут показано приблизно (немає з’єднання з сервісом маршрутів)');
                 navLast = null; hideNavStartPanel();
@@ -5106,7 +5217,7 @@ const tileRefreshing = new Set();
 
         function navDrawRoute(d) {
             if (routeLine) map.removeLayer(routeLine);
-            routeLine = L.polyline(d.coords, { color: '#ff2d78', weight: 6, opacity: 0.95, lineCap: 'round', lineJoin: 'round', renderer: routeRenderer, interactive: false }).addTo(map);
+            routeLine = L.polyline(d.coords, { color: '#ff2d78', weight: 6, opacity: 0.95, lineCap: 'round', lineJoin: 'round', renderer: routeRenderer, interactive: false, noClip: true }).addTo(map);
             setRouteDim(true, [d.toId].filter(Boolean));
         }
 
@@ -6372,12 +6483,10 @@ const tileRefreshing = new Set();
         function buildMessageContent(li, msg) {
             const type = msg.type || 'text';
             if (type === 'image') {
-                li.classList.add('msg-media');
-                const wrap = document.createElement('div'); wrap.className = 'msg-circle-wrap';
-                li.classList.add('msg-circle');
-                const img = document.createElement('img'); img.src = msg.url; img.loading = 'lazy'; img.draggable = false;
-                img.addEventListener('click', () => { markMediaOpened(msg.url); openStoryViewer([{ type: 'photo', url: msg.url, ts: msg.timestamp || Date.now() }], 0, 'Фото', { showTime: false, autoAdvance: false }); });
-                wrap.appendChild(img); li.appendChild(wrap);
+                li.classList.add('msg-media', 'msg-photo');
+                const img = document.createElement('img'); img.src = msg.url; img.loading = 'lazy'; img.draggable = false; img.alt = 'Фото';
+                img.addEventListener('click', () => { markMediaOpened(msg.url); openChatPhoto(msg.url); });
+                li.appendChild(img);
             } else if (type === 'video') {
                 li.classList.add('msg-media');
                 const wrap = document.createElement('div'); wrap.className = 'msg-circle-wrap';
@@ -10163,6 +10272,13 @@ const tileRefreshing = new Set();
             const c = map.getCenter();
             myCoords[0] = c.lat; myCoords[1] = c.lng;
             if (profileMarkers[myId]) profileMarkers[myId].setLatLng(myCoords);
+            // Маршрут, прокладений зі старого місця, більше не актуальний — перебудовуємо його від нового (під час навігації по GPS не чіпаємо)
+            if (!navActive && routeLine && lastRouteTarget) {
+                const t = lastRouteTarget;
+                clearRouteLine(); navLast = null;
+                routeSelectFromId = myId;
+                buildWalkingRoute(myCoords, t.to, t.toId);
+            }
 
             saveMyProfileToFirebase().catch(() => alert('Не вдалося зберегти. Перевірте з’єднання.'));
             const wasOnboarding = placingPinIsOnboarding;
