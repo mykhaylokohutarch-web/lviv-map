@@ -1099,6 +1099,33 @@
         li.msg-media { padding: 4px !important; overflow: hidden; }
         li.msg-media img, li.msg-media video { display: block; width: 100%; max-width: 220px; border-radius: 14px; cursor: pointer; }
         .msg-file-card { display: flex; align-items: center; gap: 10px; min-width: 170px; cursor: pointer; }
+        /* Момент, надісланий у чат (як сторі в Instagram Direct) */
+        li.msg-media .msg-moment-card { position: relative; width: 170px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; cursor: pointer; background: #1c1c1e; -webkit-tap-highlight-color: transparent; }
+        li.msg-media .msg-moment-card img, li.msg-media .msg-moment-card video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 0; }
+        .msg-moment-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 8px; background: linear-gradient(rgba(0,0,0,.55), transparent); color: #fff; font-size: 12px; font-weight: 700; z-index: 2; }
+        .msg-moment-ava { width: 22px; height: 22px; border-radius: 50%; background: #555 center/cover no-repeat; flex-shrink: 0; }
+        .msg-moment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .msg-moment-tag { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,.5); color: #fff; font-size: 11px; font-weight: 600; }
+        .msg-moment-play { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 2; }
+        .msg-moment-play svg { width: 22px; height: 22px; fill: #fff; margin-left: 3px; }
+        /* Вибір, кому надіслати момент (як у Instagram) */
+        #mshare-ov { position: fixed; inset: 0; z-index: 6000; display: flex; align-items: flex-end; background: rgba(0,0,0,.45); }
+        #mshare-sheet { width: 100%; max-height: 78%; display: flex; flex-direction: column; background: #fff; color: #111; border-radius: 22px 22px 0 0; padding: 8px 14px calc(14px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+        body.dark-theme #mshare-sheet { background: #1c1c1e; color: #fff; }
+        #mshare-sheet .ms-grip { width: 38px; height: 4px; border-radius: 2px; background: rgba(128,128,128,.5); margin: 4px auto 10px; flex-shrink: 0; }
+        #mshare-sheet .ms-title { font-weight: 700; font-size: 16px; text-align: center; margin-bottom: 10px; flex-shrink: 0; }
+        #mshare-search { width: 100%; box-sizing: border-box; border: 0; outline: 0; border-radius: 12px; padding: 10px 12px; font-size: 15px; background: rgba(128,128,128,.16); color: inherit; margin-bottom: 10px; flex-shrink: 0; }
+        #mshare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; overflow-y: auto; padding: 4px 0 10px; flex: 1; min-height: 90px; }
+        .ms-item { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; }
+        .ms-av { width: 62px; height: 62px; border-radius: 50%; background: rgba(128,128,128,.28) center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 22px; color: #fff; position: relative; }
+        .ms-item.sel .ms-av { box-shadow: 0 0 0 3px #0a84ff; }
+        .ms-item.sel .ms-av::after { content: '✓'; position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: #0a84ff; color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+        .ms-name { font-size: 12px; max-width: 88px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ms-empty { grid-column: 1 / -1; text-align: center; opacity: .6; font-size: 14px; padding: 20px 0; }
+        #mshare-send { flex-shrink: 0; border: 0; border-radius: 14px; padding: 13px; font-size: 16px; font-weight: 700; background: #0a84ff; color: #fff; }
+        #mshare-send:disabled { opacity: .4; }
+        .ms-more { display: flex; gap: 10px; margin-top: 10px; flex-shrink: 0; }
+        .ms-more button { flex: 1; border: 0; border-radius: 12px; padding: 11px 8px; font-size: 14px; font-weight: 600; background: rgba(128,128,128,.16); color: inherit; }
         .msg-file-icon { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.15); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
         .msg-file-icon svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .msg-file-info { display: flex; flex-direction: column; overflow: hidden; }
@@ -6377,6 +6404,23 @@ const tileRefreshing = new Set();
                     fc(); setTimeout(fc, 150);
                 });
                 li.appendChild(card);
+            } else if (type === 'moment') {
+                li.classList.add('msg-media');
+                const card = document.createElement('div'); card.className = 'msg-moment-card';
+                const isVid = msg.mediaType === 'video';
+                if (isVid) { const v = document.createElement('video'); setVideoSrc(v, msg.url); v.playsInline = true; v.muted = true; v.preload = 'metadata'; card.appendChild(v); }
+                else { const im = document.createElement('img'); im.src = thumbUrl(msg.url, 420); im.loading = 'lazy'; im.draggable = false; card.appendChild(im); }
+                const top = document.createElement('div'); top.className = 'msg-moment-top';
+                const av = document.createElement('div'); av.className = 'msg-moment-ava'; if (msg.ownerPhoto) av.style.backgroundImage = `url('${thumbUrl(msg.ownerPhoto, 60)}')`;
+                const nm = document.createElement('span'); nm.className = 'msg-moment-name'; nm.textContent = msg.ownerName || 'Гість';
+                top.appendChild(av); top.appendChild(nm); card.appendChild(top);
+                if (isVid) { const pl = document.createElement('div'); pl.className = 'msg-moment-play'; pl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'; card.appendChild(pl); }
+                const tag = document.createElement('div'); tag.className = 'msg-moment-tag'; tag.textContent = isVid ? 'Відео' : 'Момент'; card.appendChild(tag);
+                card.addEventListener('click', async () => {
+                    const r = await openMomentByKey(msg.ownerId, msg.key);
+                    if (r === 'friends') momentNote('Цей момент бачать лише друзі'); else if (r === 'gone') momentNote('Цей момент більше недоступний');
+                });
+                li.appendChild(card);
             } else if (type === 'call') {
                 const ic = document.createElement('span'); ic.style.cssText = 'display:inline-flex;vertical-align:middle;margin-right:6px'; ic.innerHTML = v2Svg(msg.video ? 'video' : 'phone', 16); if (msg.missed) ic.style.color = '#ff3b30'; li.appendChild(ic);
                 li.appendChild(document.createTextNode(msg.missed ? 'Пропущений дзвінок' : 'Дзвінок · ' + v2Fmt(msg.dur)));
@@ -6399,7 +6443,7 @@ const tileRefreshing = new Set();
         function hideMsgLocally(path, key) { const h = getHiddenMsgs(); h.add(path + '|' + key); localStorage.setItem(HIDDEN_MSGS_KEY, JSON.stringify([...h])); }
         function msgPreviewText(msg) {
             const t = msg.type || 'text';
-            if (t === 'image') return '📷 Фото'; if (t === 'video') return '🎥 Відео';
+            if (t === 'image') return '📷 Фото'; if (t === 'video') return '🎥 Відео'; if (t === 'moment') return '🎞 ' + (msg.mediaType === 'video' ? 'Відео' : 'Момент') + (msg.ownerName ? ' від ' + msg.ownerName : '');
             if (t === 'file') return '📎 ' + (msg.fileName || 'Файл'); if (t === 'location') return '📍 Локація'; if (t === 'voice') return '🎤 Голосове'; if (t === 'call') return (msg.video ? '🎥 ' : '📞 ') + 'Дзвінок';
             return msg.text || '';
         }
@@ -6895,12 +6939,13 @@ const tileRefreshing = new Set();
             rows.push({ label: 'Відповісти', icon: '↩️', fn: () => { editingMsg = null; pendingReply = { key, name: senderName, text: msgPreviewText(msg).slice(0, 120) }; showChatContext('Відповідь для ' + senderName, msgPreviewText(msg).slice(0, 80)); } });
             if (type === 'text' && msg.text) rows.push({ label: 'Копіювати', icon: '📋', fn: async () => { try { await navigator.clipboard.writeText(msg.text); } catch (_) { const ta = document.createElement('textarea'); ta.value = msg.text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (__) {} ta.remove(); } } });
             rows.push({ label: 'Переслати', icon: '↪️', fn: () => openForwardPicker(msg) });
+            if ((type === 'image' || type === 'video' || type === 'file') && msg.url) rows.push({ label: 'Поділитись', icon: '📤', fn: () => shareChatMedia(msg) });
             if (isMine && type === 'text') rows.push({ label: 'Редагувати', icon: '✏️', fn: () => { pendingReply = null; editingMsg = { path, key }; const i = document.getElementById('chat-msg-input'); i.value = msg.text || ''; showChatContext('Редагування', (msg.text || '').slice(0, 80)); } });
             rows.push({ label: 'Видалити в мене', icon: '🙈', fn: () => { hideMsgLocally(path, key); const li = document.querySelector(`#chat-messages li[data-key="${key}"]`); if (li) li.remove(); } });
             if (isMine) rows.push({ label: 'Видалити у всіх', icon: '🗑', danger: true, fn: () => { if (confirm('Видалити повідомлення у всіх?')) remove(ref(db, `${path}/${key}`)); } });
             rows.forEach(r => {
                 const b = document.createElement('button'); b.className = 'mm-row' + (r.danger ? ' danger' : '');
-                const ICONS = { 'Відповісти': '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>', 'Копіювати': '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', 'Переслати': '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>', 'Редагувати': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 'Видалити в мене': '<path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-10-8-10-8a18 18 0 0 1 5-5.9"/><path d="M1 1l22 22"/><path d="M9.9 4.2A9 9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2"/>', 'Видалити у всіх': '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>' };
+                const ICONS = { 'Поділитись': '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/>', 'Відповісти': '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>', 'Копіювати': '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', 'Переслати': '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>', 'Редагувати': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 'Видалити в мене': '<path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-10-8-10-8a18 18 0 0 1 5-5.9"/><path d="M1 1l22 22"/><path d="M9.9 4.2A9 9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2"/>', 'Видалити у всіх': '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>' };
                 b.innerHTML = '<span class="mm-label"></span><span class="mm-ic"><svg viewBox="0 0 24 24">' + (ICONS[r.label] || '') + '</svg></span>'; b.firstChild.innerText = r.label;
                 b.addEventListener('click', () => { closeMsgMenu(); r.fn(); });
                 card.appendChild(b);
@@ -7124,6 +7169,10 @@ const tileRefreshing = new Set();
         // той самий на будь-якому пристрої, де людина відкриє застосунок.
         let myId = 'tg_' + tgUser.id;
         localStorage.setItem('chat_my_id', myId);
+        // Посилання на момент (m-<власник>-<ключ>): відкриваємо його одразу, навіть без реєстрації.
+        const sharedMomentParam = (() => {
+            try { const sp = (window.Telegram.WebApp.initDataUnsafe || {}).start_param || ''; return /^m-[A-Za-z0-9_]+-[a-z0-9]+$/.test(sp) ? sp : null; } catch (_) { return null; }
+        })();
 
         // ===== Push на заблокований екран / коли людина не в додатку =====
         // Клієнт лише: (1) просить у Telegram дозвіл, щоб бот міг писати людині,
@@ -8619,8 +8668,8 @@ const tileRefreshing = new Set();
             if (svFreshOpen) svEl.classList.add('sv-pending');
             svEl.style.display = 'flex';
             pauseBackgroundVideos();
-            document.getElementById('story-viewer-media').classList.toggle('fill', isFullscreenMediaOn());
-            document.getElementById('story-viewer-media').classList.toggle('fit', !isFullscreenMediaOn());
+            document.getElementById('story-viewer-media').classList.toggle('fill', svMediaFill());
+            document.getElementById('story-viewer-media').classList.toggle('fit', !svMediaFill());
             const likeBtn = document.getElementById('story-viewer-like-btn');
             const saveBtn = document.getElementById('story-viewer-save-btn');
             const locBtn = document.getElementById('story-viewer-location-btn');
@@ -8943,9 +8992,154 @@ const tileRefreshing = new Set();
                 document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
             } catch (_) { window.open(url, '_blank'); }
         }
-        async function shareMediaLink(url) {
-            try { if (navigator.share) { await navigator.share({ url }); return; } } catch (_) { return; }
+        async function shareMediaLink(url, text) {
+            try { if (navigator.share) { await navigator.share(text ? { text, url } : { url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
             try { await navigator.clipboard.writeText(url); alert('Посилання скопійовано'); } catch (_) { window.open(url, '_blank'); }
+        }
+        // Поділитись фото/відео/файлом з переписки (у тому числі чужим): передаємо сам файл у системне
+        // меню «Поділитись», а якщо пристрій так не вміє — посилання на нього.
+        async function shareChatMedia(msg) {
+            const url = msg && msg.url; if (!url) return;
+            const kind = msg.type;
+            try {
+                if (navigator.share && navigator.canShare) {
+                    try { showRouteInfo('Готуємо файл…', 2500); } catch (_) {}
+                    const r = await fetch(url); const blob = await r.blob();
+                    const ext = kind === 'video' ? '.mp4' : kind === 'image' ? '.jpg' : '';
+                    const name = (kind === 'file' && msg.fileName) ? msg.fileName : ('media-' + Date.now() + ext);
+                    const file = new File([blob], name, { type: blob.type || (kind === 'video' ? 'video/mp4' : kind === 'image' ? 'image/jpeg' : 'application/octet-stream') });
+                    if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+                }
+            } catch (e) { if (e && e.name === 'AbortError') return; }
+            return shareMediaLink(url);
+        }
+        function momentNote(t) { try { showRouteInfo(t, 3500); } catch (_) { alert(t); } }
+        // Відкриває момент власника у звичайному переглядачі. Повертає 'ok' | 'friends' | 'gone'.
+        async function openMomentByKey(owner, key) {
+            try {
+                const snap = await get(ref(db, `profiles/${owner}`));
+                const p = snap.val(); if (!p) return 'gone';
+                const photos = (p.photos && p.photos.length) ? p.photos : [DEFAULT_AVATAR];
+                const rawStories = liveStories(p.stories);
+                const stories = rawStories.filter(x => storyAllowedFor(x, owner));
+                const entry = { id: owner, type: 'person', name: p.name || 'Гість', coords: p.coords, photos, status: p.status || '', about: p.about || '', interests: p.interests || '', stories };
+                const si = stories.findIndex(x => x && x.url && momKey(x.url) === key);
+                if (si >= 0) { openStoryViewer(stories, si, entry.name, null, entry, 'story'); return 'ok'; }
+                const pi = (p.photos || []).findIndex(u => u && momKey(u) === key);
+                if (pi >= 0) {
+                    const list = p.photos.map(url => ({ type: isHeroVideoUrl(url) ? 'video' : 'photo', url, ts: Date.now() }));
+                    openStoryViewer(list, pi, entry.name, { showTime: false, autoAdvance: false }, entry, 'photo'); return 'ok';
+                }
+                return rawStories.some(x => x && x.url && momKey(x.url) === key) ? 'friends' : 'gone';
+            } catch (_) { return 'gone'; }
+        }
+        // Доставка моменту в приватний чат або групу (так само, як пересилання повідомлень).
+        async function sendMomentTo(it, payload) {
+            const msg = Object.assign({ senderId: myId, senderName: myName, timestamp: Date.now() }, payload);
+            const preview = msgPreviewText(msg); const myLabel = (myProfile && myProfile.name) || myName;
+            if (it.isGroup) {
+                const gid = it.groupId || it.id;
+                await push(ref(db, `groups/${gid}`), msg);
+                const ms = await get(ref(db, `groupsMeta/${gid}/members`)); const members = Object.keys(ms.val() || {});
+                members.forEach(uid => set(ref(db, `userConvos/${uid}/${gid}`), { name: it.name, photo: '', ts: Date.now(), lastMsg: (uid === myId ? preview : `${myLabel}: ${preview}`), lastMine: uid === myId, isGroup: true, groupId: gid }));
+            } else {
+                const convId = [myId, it.id].sort().join('__');
+                await push(ref(db, `dms/${convId}`), msg);
+                set(ref(db, `userConvos/${myId}/${it.id}`), { name: it.name, photo: it.photo || '', ts: Date.now(), lastMsg: preview, lastMine: true });
+                set(ref(db, `userConvos/${it.id}/${myId}`), { name: myLabel, photo: (myProfile && myProfile.photos && myProfile.photos[0]) || '', ts: Date.now(), lastMsg: preview, lastMine: false });
+            }
+        }
+        // Лист «Надіслати» як в Instagram: обираєш людей/групи й відправляєш їм момент у переписку.
+        async function openMomentShareSheet(cur) {
+            if (!cur || !cur.url) return;
+            const e = storyViewerEntry;
+            const hasOwner = !!(e && e.id && /^[A-Za-z0-9_]+$/.test(e.id));
+            const mediaType = cur.type === 'video' ? 'video' : 'photo';
+            const ph0 = hasOwner && e.photos && e.photos[0] && !String(e.photos[0]).startsWith('data:') ? e.photos[0] : '';
+            const payload = hasOwner
+                ? { type: 'moment', ownerId: e.id, ownerName: e.name || '', ownerPhoto: ph0, mediaType, url: cur.url, key: momKey(cur.url) }
+                : { type: mediaType === 'video' ? 'video' : 'image', url: cur.url };
+            // Поки лист відкритий — сторі не перемикається саме.
+            clearTimeout(storyViewerTimer);
+            document.querySelectorAll('#story-viewer-media video').forEach(v => { try { v.pause(); } catch (_) {} });
+
+            const old = document.getElementById('mshare-ov'); if (old) old.remove();
+            const ov = document.createElement('div'); ov.id = 'mshare-ov';
+            const sheet = document.createElement('div'); sheet.id = 'mshare-sheet';
+            sheet.innerHTML = '<div class="ms-grip"></div><div class="ms-title">Надіслати</div>';
+            const search = document.createElement('input'); search.id = 'mshare-search'; search.type = 'text'; search.placeholder = 'Пошук'; sheet.appendChild(search);
+            const grid = document.createElement('div'); grid.id = 'mshare-grid'; sheet.appendChild(grid);
+            const sendBtn = document.createElement('button'); sendBtn.id = 'mshare-send'; sendBtn.type = 'button'; sendBtn.disabled = true; sendBtn.textContent = 'Надіслати'; sheet.appendChild(sendBtn);
+            const more = document.createElement('div'); more.className = 'ms-more';
+            const bApp = document.createElement('button'); bApp.type = 'button'; bApp.textContent = 'Інший додаток';
+            const bCopy = document.createElement('button'); bCopy.type = 'button'; bCopy.textContent = 'Копіювати посилання';
+            more.appendChild(bApp); more.appendChild(bCopy); sheet.appendChild(more);
+            ov.appendChild(sheet); document.body.appendChild(ov);
+
+            const close = () => {
+                ov.remove();
+                const svEl = document.getElementById('story-viewer');
+                if (svEl && svEl.style.display === 'flex' && storyViewerAutoAdvance && storyViewerList[storyViewerIdx]) { try { playStoryAt(storyViewerIdx); } catch (_) {} }
+            };
+            ov.addEventListener('click', (ev) => { if (ev.target === ov) close(); });
+            const linkNow = () => hasOwner ? `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp=m-${e.id}-${momKey(cur.url)}` : cur.url;
+            bApp.addEventListener('click', () => { close(); shareMomentLink(cur); });
+            bCopy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(linkNow()); momentNote('Посилання скопійовано'); } catch (_) { momentNote(linkNow()); } close(); });
+
+            // Кому можна надіслати: мої діалоги й групи, потім друзі та ті, на кого я підписаний.
+            const items = []; const seen = new Set([myId]);
+            const add = (id, name, photo, isGroup, groupId) => { if (!id || seen.has(id)) return; seen.add(id); items.push({ id, name: name || 'Гість', photo: photo || '', isGroup: !!isGroup, groupId }); };
+            try {
+                const snap = await get(ref(db, `userConvos/${myId}`)); const v = snap.val() || {};
+                Object.keys(v).sort((a, b) => (v[b].ts || 0) - (v[a].ts || 0)).forEach(k => add(k, v[k].name, v[k].photo, v[k].isGroup, v[k].groupId));
+            } catch (_) {}
+            const prof = (id) => firebaseProfilesCache[id] || {};
+            const extra = [...(typeof myFriends !== 'undefined' ? myFriends : []), ...(typeof myFollowing !== 'undefined' ? myFollowing : [])];
+            extra.forEach(id => add(id, prof(id).name, (prof(id).photos || [])[0]));
+
+            const selected = new Map();
+            const refresh = () => { sendBtn.disabled = !selected.size; sendBtn.textContent = selected.size ? `Надіслати (${selected.size})` : 'Надіслати'; };
+            function render(q) {
+                grid.innerHTML = '';
+                const list = items.filter(it => !q || it.name.toLowerCase().includes(q));
+                if (!list.length) { const em = document.createElement('div'); em.className = 'ms-empty'; em.textContent = items.length ? 'Нікого не знайдено' : 'Поки немає з ким поділитись'; grid.appendChild(em); return; }
+                list.forEach(it => {
+                    const el = document.createElement('div'); el.className = 'ms-item' + (selected.has(it.id) ? ' sel' : '');
+                    const av = document.createElement('div'); av.className = 'ms-av';
+                    if (it.photo && !String(it.photo).startsWith('data:')) av.style.backgroundImage = `url('${thumbUrl(it.photo, 120)}')`;
+                    else { av.textContent = (it.name || '?').trim().charAt(0).toUpperCase(); av.style.background = '#8e8e93'; }
+                    const nm = document.createElement('div'); nm.className = 'ms-name'; nm.textContent = (it.isGroup ? '👥 ' : '') + it.name;
+                    el.appendChild(av); el.appendChild(nm);
+                    el.addEventListener('click', () => { if (selected.has(it.id)) selected.delete(it.id); else selected.set(it.id, it); el.classList.toggle('sel', selected.has(it.id)); refresh(); });
+                    grid.appendChild(el);
+                });
+            }
+            render('');
+            search.addEventListener('input', () => render(search.value.trim().toLowerCase()));
+            sendBtn.addEventListener('click', async () => {
+                if (!selected.size) return;
+                sendBtn.disabled = true; sendBtn.textContent = 'Надсилаємо…';
+                const targets = [...selected.values()]; let fail = 0;
+                for (const it of targets) { try { await sendMomentTo(it, payload); } catch (_) { fail++; } }
+                close();
+                momentNote(fail ? (fail === targets.length ? 'Не вдалося надіслати' : 'Надіслано, але не всім') : 'Надіслано ✓');
+            });
+        }
+        // Короткий стабільний ключ медіа (хеш адреси) — по ньому момент знаходять у профілі власника.
+        function momKey(str) {
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+            for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+        }
+        function shareMomentLink(cur) {
+            const e = storyViewerEntry;
+            if (e && e.id && cur && cur.url && /^[A-Za-z0-9_]+$/.test(e.id)) {
+                const link = `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp=m-${e.id}-${momKey(cur.url)}`;
+                return shareMediaLink(link, cur.type === 'video' ? 'Відео' + (e.name ? ' від ' + e.name : '') : 'Фото' + (e.name ? ' від ' + e.name : ''));
+            }
+            return shareMediaLink(cur && cur.url); // медіа з чату тощо — без власника, лишається пряме посилання
         }
         function closeStoryMenu(silent) {
             const menu = document.getElementById('story-viewer-menu');
@@ -8967,7 +9161,7 @@ const tileRefreshing = new Set();
             if (vis('story-viewer-msg-btn')) rows.push({ icon: SV_ICONS.chat, label: 'Написати', fn: () => document.getElementById('story-viewer-msg-btn').click() });
             if (vis('story-viewer-comment-btn')) rows.push({ icon: SV_ICONS.comment, label: 'Коментарі', fn: () => openSvComments() });
             rows.push({ icon: SV_ICONS.download, label: cur.type === 'video' ? 'Зберегти відео на пристрій' : 'Зберегти фото на пристрій', fn: () => saveMediaToDevice(cur.url) });
-            rows.push({ icon: SV_ICONS.share, label: 'Поділитись', fn: () => shareMediaLink(cur.url) });
+            rows.push({ icon: SV_ICONS.share, label: 'Поділитись', fn: () => openMomentShareSheet(cur) });
             if (vis('story-viewer-more-btn')) rows.push({ icon: SV_ICONS.trash, label: 'Видалити', danger: true, fn: () => document.getElementById('story-viewer-more-btn').click() });
             menu.innerHTML = '';
             const card = document.createElement('div'); card.className = 'sv-menu-card';
@@ -9146,7 +9340,7 @@ const tileRefreshing = new Set();
                 const nb = peekStoryPerson(dir); if (!nb) return;
                 const first = nb.list[0];
                 const m = document.createElement('div');
-                m.className = 'story-viewer-media ' + (isFullscreenMediaOn() ? 'fill' : 'fit');
+                m.className = 'story-viewer-media ' + (svMediaFill() ? 'fill' : 'fit');
                 svSetPosterBg(m, first);
                 if (first.type === 'photo') { const im = document.createElement('img'); im.src = first.url; m.appendChild(im); }
                 else {
@@ -10185,7 +10379,7 @@ const tileRefreshing = new Set();
         // Окремий прапорець від chat_username, бо для Telegram-користувачів ім'я тепер
         // проставляється автоматично ще до цієї перевірки — саме по собі воно більше
         // не означає "людина вже проходила реєстрацію".
-        if (!localStorage.getItem('chat_onboarded')) {
+        if (!localStorage.getItem('chat_onboarded') && !sharedMomentParam) {
             document.getElementById('onboarding-modal').style.display = 'flex';
             obGoTo(0);
         }
@@ -11409,6 +11603,56 @@ const tileRefreshing = new Set();
             }
         })();
 
+        // ==================== Момент за посиланням (диплінк) ====================
+        // Відкриває фото/відео/сторі в тому самому переглядачі, що й у застосунку. Якщо людина ще не
+        // пройшла реєстрацію — вона все одно бачить момент, а знизу є запрошення зареєструватись;
+        // лайк/збереження/коментарі/повідомлення/профіль до реєстрації ведуть на це ж запрошення.
+        (function openSharedMoment() {
+            if (!sharedMomentParam) return;
+            const m = /^m-([A-Za-z0-9_]+)-([a-z0-9]+)$/.exec(sharedMomentParam); if (!m) return;
+            const owner = m[1], key = m[2];
+            const isReg = () => !!localStorage.getItem('chat_onboarded');
+            let pendingRegPrompt = !isReg();
+            const sv = document.getElementById('story-viewer');
+            const note = (t) => { try { showRouteInfo(t, 3500); } catch (_) { alert(t); } };
+
+            let banner = null;
+            function ensureBanner() {
+                if (banner || isReg()) return;
+                banner = document.createElement('div');
+                banner.style.cssText = 'position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(28,28,30,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:13px;line-height:1.35;transition:transform .2s';
+                banner.innerHTML = '<span style="flex:1">Зареєструйтесь, щоб лайкати, коментувати та писати людям</span><button type="button" style="flex-shrink:0;border:0;border-radius:12px;padding:9px 14px;background:#0a84ff;color:#fff;font-weight:700;font-size:13px">Зареєструватись</button>';
+                banner.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); closeStoryViewer(); });
+                banner.addEventListener('click', (e) => e.stopPropagation());
+                sv.appendChild(banner);
+            }
+            function nudge() { if (!banner) return; banner.style.transform = 'scale(1.04)'; setTimeout(() => { banner.style.transform = ''; }, 220); }
+
+            // До реєстрації інтерактивні кнопки переглядача лише підсвічують запрошення.
+            sv.addEventListener('click', (e) => {
+                if (isReg()) return;
+                if (e.target.closest('#story-viewer-like-btn,#story-viewer-save-btn,#story-viewer-msg-btn,#story-viewer-comment-btn,#story-viewer-profile-btn')) {
+                    e.stopPropagation(); e.preventDefault(); ensureBanner(); nudge();
+                }
+            }, true);
+
+            // Коли переглядач закрито — показуємо реєстрацію (раз), якщо людина ще не зареєстрована.
+            new MutationObserver(() => {
+                if (sv.style.display !== 'none' && sv.style.display !== '') return;
+                if (!pendingRegPrompt) return;
+                pendingRegPrompt = false;
+                if (banner) { banner.remove(); banner = null; }
+                if (!isReg()) { document.getElementById('onboarding-modal').style.display = 'flex'; obGoTo(0); }
+            }).observe(sv, { attributes: true, attributeFilter: ['style'] });
+
+            (async () => {
+                const r = await openMomentByKey(owner, key);
+                if (r === 'ok') { ensureBanner(); return; }
+                note(r === 'friends' ? 'Цей момент бачать лише друзі' : 'Цей момент більше недоступний');
+                if (pendingRegPrompt) { pendingRegPrompt = false; if (!isReg()) { document.getElementById('onboarding-modal').style.display = 'flex'; obGoTo(0); } }
+            })();
+        })();
+
         // ==================== ОДНОРАЗОВЕ очищення: видалити всіх, крім свого профілю ====================
         // Спрацьовує ЛИШЕ якщо застосунок відкрито за спеціальним посиланням із ?cleanup_other_profiles=1
         // і лише після явного підтвердження — жоден звичайний користувач цього не побачить і не запустить
@@ -11762,6 +12006,9 @@ const tileRefreshing = new Set();
         initSettingsToggle('settings-sound-row', 'settings-sound-toggle', 'settings_sound', true);
         initSettingsToggle('settings-fullscreen-media-row', 'settings-fullscreen-media-toggle', 'settings_fullscreen_media', true);
         v2Wire();
+        // Фото/відео з переписки (немає власника-профілю) завжди вміщаємо повністю, без обрізки по боках;
+        // моменти й сторі профілів — за налаштуванням «На весь екран».
+        function svMediaFill() { return isFullscreenMediaOn() && !!(storyViewerEntry || storyViewerSourceType); }
         function isFullscreenMediaOn() { return (localStorage.getItem('settings_fullscreen_media') ?? '1') === '1'; }
 
         const videoQualityOptions = ['Авто', 'Висока', 'Економія'];
