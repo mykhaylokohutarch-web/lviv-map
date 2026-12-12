@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://lviv-map-chat-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
-    <link rel="preconnect" href="https://telegram.org" crossorigin>
+    
     <link rel="preconnect" href="https://routing.openstreetmap.de" crossorigin>
     <link rel="dns-prefetch" href="https://nominatim.openstreetmap.org">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js">
@@ -31,7 +31,7 @@
     <title>Moment</title>
     <!-- Telegram Mini Apps SDK — потрібен, щоб можна було вимкнути системний
          "свайп вниз закриває застосунок" і не конфліктувати з власними жестами. -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
     <script>
     // ---- Вібровідгук: затиснення (довгий тап) на кнопках, іконках, рядках, фото тощо ----
     // У Telegram Mini App використовуємо HapticFeedback (працює і на iPhone), інакше — navigator.vibrate (Android).
@@ -241,9 +241,17 @@
         // Рахуємо реальну висоту самі й тримаємо її в CSS-змінній --app-height.
         (function () {
             function setAppHeight() {
-                var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+                var el = document.activeElement;
+                var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+                var h = typing && window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                // Іконка на початковому екрані iPhone: у портреті беремо повну висоту екрана.
+                if (!typing && window.navigator.standalone && window.innerHeight > window.innerWidth) h = window.screen.height;
                 document.documentElement.style.setProperty('--app-height', h + 'px');
             }
+            // Після закриття клавіатури перераховуємо висоту ще раз і повертаємо сторінку на місце.
+            document.addEventListener('focusout', function () {
+                setTimeout(function () { window.scrollTo(0, 0); setAppHeight(); }, 300);
+            });
             setAppHeight();
             window.addEventListener('resize', setAppHeight);
             window.addEventListener('orientationchange', function () { setTimeout(setAppHeight, 60); });
@@ -2413,6 +2421,13 @@ function openChatPhoto(url) {
    і плавно масштабується разом з картою; після завершення Leaflet перемальовує її в чіткому розмірі */
 .leaflet-overlay-pane > svg { overflow: visible !important; }
 </style>
+<style>
+/* Звичайна вкладка Safari: тягнемо фон і карту під нижню панель, кнопки лишаються вище */
+@media (display-mode: browser) {
+  html, body { height: 100lvh !important; }
+  #map { height: 100lvh !important; }
+}
+</style>
 </head>
 <body class="dark-theme">
 
@@ -2992,7 +3007,7 @@ function openChatPhoto(url) {
             <div class="about-hero">
                 <div class="about-hero-logo"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
                 <h2>Moment</h2>
-                <p>Карта людей і місць Львова · Telegram Mini App</p>
+                <p>Карта людей і місць Львова</p>
             </div>
 
             <div class="settings-section">
@@ -3606,7 +3621,7 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
 </script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
         import { getDatabase, ref, push, onChildAdded, onChildChanged, onChildRemoved, onValue, set, update, off, get, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
@@ -3635,13 +3650,18 @@ body.dark-theme .app-notif{background:rgba(44,44,46,.84);color:#f5f5f7;border-co
         const db = getDatabase(app);
         // Вхід у Firebase через підписані дані Telegram: сервер перевіряє підпис і видає токен з реальним ID.
         const fns = getFunctions(app, 'europe-west1');
-        window.__authReady = (async () => {
-            try {
-                const w = window.Telegram && window.Telegram.WebApp; if (!w || !w.initData) return;
-                const r = await httpsCallable(fns, 'tgAuth')({ initData: w.initData });
-                await signInWithCustomToken(getAuth(app), r.data.token);
-            } catch (e) { console.warn('tgAuth', e); }
-        })();
+        // Вхід без Telegram: анонімний акаунт Firebase (окремий для кожного браузера).
+        const webUid = await new Promise((resolve) => {
+            const auth = getAuth(app);
+            const timer = setTimeout(() => resolve(null), 8000);
+            const stop = onAuthStateChanged(auth, async (user) => {
+                stop();
+                try { if (!user) user = (await signInAnonymously(auth)).user; resolve(user.uid); }
+                catch (e) { console.warn('anonymous auth', e); resolve(null); }
+                clearTimeout(timer);
+            });
+        });
+        window.__authReady = Promise.resolve();
 
         // ==== Зберігання усіх медіа (фото, відео, будь-які файли) у Cloudinary ====
         // Хмара й пресет для завантаження — саме ті, що налаштовані в Cloudinary Console
@@ -7200,33 +7220,15 @@ const tileRefreshing = new Set();
         // ==================== Моя персональна сторінка ====================
         // Реєстрація через Telegram: якщо застосунок відкрито в Telegram, одразу беремо
         // стабільний ідентифікатор, ім'я та фото людини з Telegram — без окремої форми реєстрації.
-        const tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
-
-        // Доступ лише через Telegram: без tgUser раніше створювався випадковий гостьовий
-        // акаунт (u_xxxxx), що засмічувало карту й списки людьми, яких не можна впізнати
-        // чи достукатись. Тепер поза Telegram застосунок просто не відкривається.
-        if (!tgUser) {
-            document.body.innerHTML = `
-                <div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
-                    justify-content:center;gap:12px;padding:32px;text-align:center;background:#0f1115;
-                    color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-                    <div style="font-size:40px;">📱</div>
-                    <div style="font-size:18px;font-weight:600;">Відкрийте застосунок через Telegram</div>
-                    <div style="font-size:14px;opacity:.7;max-width:320px;">
-                        Цей застосунок працює лише як Telegram Mini App — так у кожного є справжній,
-                        підтверджений профіль. У звичайному браузері він не відкривається.
-                    </div>
-                </div>`;
-            throw new Error('Blocked: app opened outside Telegram');
-        }
+        const tgUser = null; // застосунок працює без Telegram
 
         // Стабільний ідентифікатор людини, прив'язаний до реального Telegram-акаунту —
         // той самий на будь-якому пристрої, де людина відкриє застосунок.
-        let myId = 'tg_' + tgUser.id;
+        let myId = webUid || localStorage.getItem('chat_my_id') || ('web_' + Math.random().toString(36).slice(2, 12));
         localStorage.setItem('chat_my_id', myId);
         // Посилання на момент (m-<власник>-<ключ>): відкриваємо його одразу, навіть без реєстрації.
         const sharedMomentParam = (() => {
-            try { const sp = (window.Telegram.WebApp.initDataUnsafe || {}).start_param || ''; return /^m-[A-Za-z0-9_]+-[a-z0-9]+$/.test(sp) ? sp : null; } catch (_) { return null; }
+            try { const sp = new URLSearchParams(location.search).get('start') || ''; return /^m-[A-Za-z0-9_]+-[a-z0-9]+$/.test(sp) ? sp : null; } catch (_) { return null; }
         })();
 
         // ===== Push на заблокований екран / коли людина не в додатку =====
@@ -9100,7 +9102,7 @@ const tileRefreshing = new Set();
                 if (svEl && svEl.style.display === 'flex' && storyViewerAutoAdvance && storyViewerList[storyViewerIdx]) { try { playStoryAt(storyViewerIdx); } catch (_) {} }
             };
             ov.addEventListener('click', (ev) => { if (ev.target === ov) close(); });
-            const linkNow = () => hasOwner ? `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp=m-${e.id}-${momKey(cur.url)}` : cur.url;
+            const linkNow = () => hasOwner ? `${location.origin}${location.pathname}?start=m-${e.id}-${momKey(cur.url)}` : cur.url;
             bApp.addEventListener('click', () => { close(); shareMomentLink(cur); });
             bCopy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(linkNow()); momentNote('Посилання скопійовано'); } catch (_) { momentNote(linkNow()); } close(); });
 
@@ -9154,7 +9156,7 @@ const tileRefreshing = new Set();
         function shareMomentLink(cur) {
             const e = storyViewerEntry;
             if (e && e.id && cur && cur.url && /^[A-Za-z0-9_]+$/.test(e.id)) {
-                const link = `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp=m-${e.id}-${momKey(cur.url)}`;
+                const link = `${location.origin}${location.pathname}?start=m-${e.id}-${momKey(cur.url)}`;
                 return shareMediaLink(link, cur.type === 'video' ? 'Відео' + (e.name ? ' від ' + e.name : '') : 'Фото' + (e.name ? ' від ' + e.name : ''));
             }
             return shareMediaLink(cur && cur.url); // медіа з чату тощо — без власника, лишається пряме посилання
@@ -11540,7 +11542,7 @@ const tileRefreshing = new Set();
         const TELEGRAM_BOT_USERNAME = 'misha_architect';
 
         function referralLink() {
-            return `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp=ref_${myId}`;
+            return `${location.origin}${location.pathname}?start=ref_${myId}`;
         }
 
         function shareReferralLink() {
@@ -11563,7 +11565,7 @@ const tileRefreshing = new Set();
         // Якщо ж посилання саме типу "додати в друзі" (з QR або NFC-фолбеку) — одразу додаємо
         // одне одного в друзі по-справжньому (двосторонньо, через Firebase).
         (function captureReferral() {
-            const startParam = tgUser && window.Telegram.WebApp.initDataUnsafe.start_param;
+            const startParam = new URLSearchParams(location.search).get('start');
             if (!startParam) return;
             if (startParam.startsWith('friend_')) {
                 const otherId = startParam.slice(7);
@@ -11654,7 +11656,7 @@ const tileRefreshing = new Set();
         let nfcController = null;
 
         function friendAddLink() {
-            return `https://t.me/${TELEGRAM_BOT_USERNAME}?startapp=friend_${myId}`;
+            return `${location.origin}${location.pathname}?start=friend_${myId}`;
         }
 
         function openAddFriendModal() {
